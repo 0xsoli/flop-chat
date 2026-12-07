@@ -1,0 +1,1706 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>DID to Talisman JSON Converter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #edf1ee;
+    --bg-grad: #e2eae4;
+    --card: #ffffff;
+    --card-border: #d5ded6;
+    --ink: #15211b;
+    --ink-soft: #43554b;
+    --ink-faint: #6b7d72;
+    --accent: #0a7a5c;
+    --accent-strong: #075e46;
+    --accent-soft: #e2f2ec;
+    --field-bg: #f7faf8;
+    --field-border: #c3d2c7;
+    --danger-bg: #fdeeee;
+    --danger-border: #efc3c3;
+    --danger-ink: #8f1f1f;
+    --ok-bg: #e6f4ec;
+    --ok-border: #bfe0cd;
+    --ok-ink: #14532d;
+    --mono-bg: #f0f4f1;
+    --shadow: 0 10px 30px rgba(16, 42, 32, .08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b120f;
+      --bg-grad: #0e1713;
+      --card: #141e19;
+      --card-border: #26362e;
+      --ink: #e7f0ea;
+      --ink-soft: #b3c4ba;
+      --ink-faint: #82968a;
+      --accent: #2fbf9a;
+      --accent-strong: #54d3ae;
+      --accent-soft: #122b23;
+      --field-bg: #0f1713;
+      --field-border: #2c4036;
+      --danger-bg: #33181a;
+      --danger-border: #5c2b2f;
+      --danger-ink: #f3b8bc;
+      --ok-bg: #123125;
+      --ok-border: #1f4d38;
+      --ok-ink: #a9e6c6;
+      --mono-bg: #0d140f;
+      --shadow: 0 10px 30px rgba(0, 0, 0, .35);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font-family: "Vazirmatn", "Noto Sans JP", "Noto Sans SC", "Segoe UI", Tahoma, sans-serif;
+    background: linear-gradient(180deg, var(--bg) 0%, var(--bg-grad) 100%);
+    color: var(--ink);
+    line-height: 1.8;
+    min-height: 100vh;
+  }
+  button, input, textarea { font-family: inherit; }
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+
+  .wrap { max-width: 680px; margin: 0 auto; padding: 28px 16px 56px; }
+
+  header.intro { margin-bottom: 22px; }
+  header.intro h1 { font-size: 1.65rem; font-weight: 800; margin: 0 0 8px; line-height: 1.4; }
+  header.intro p { margin: 0; color: var(--ink-soft); font-size: 1rem; }
+  header.intro p b { color: var(--ink); }
+
+  .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 20px 0 22px; }
+  .how .step {
+    background: var(--card); border: 1px solid var(--card-border); border-radius: 12px;
+    padding: 12px 14px; font-size: .9rem; color: var(--ink-soft);
+  }
+  .how .step .n {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--accent); color: #fff; font-weight: 700; font-size: .9rem;
+    margin-inline-end: 6px; vertical-align: -7px;
+  }
+  @media (prefers-color-scheme: dark) { .how .step .n { color: #06231a; } }
+  .how .step b { color: var(--ink); display: block; margin-top: 2px; }
+  @media (max-width: 560px) { .how { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--card); border: 1px solid var(--card-border); border-radius: 16px;
+    box-shadow: var(--shadow); padding: 22px 20px; margin-bottom: 20px;
+  }
+  .card h2 { font-size: 1.15rem; font-weight: 800; margin: 0 0 14px; }
+  .card h2 .sub { font-size: .85rem; font-weight: 400; color: var(--ink-faint); }
+
+  .drop {
+    border: 2px dashed var(--field-border); border-radius: 14px; background: var(--field-bg);
+    padding: 26px 16px; text-align: center; cursor: pointer; transition: border-color .15s, background .15s;
+  }
+  .drop:hover, .drop:focus-visible { border-color: var(--accent); outline: none; }
+  .drop.drag { border-color: var(--accent); background: var(--accent-soft); }
+  .drop svg { width: 38px; height: 38px; color: var(--accent); }
+  .drop .big { font-weight: 700; font-size: 1rem; margin-top: 6px; }
+  .drop .small { color: var(--ink-faint); font-size: .85rem; }
+  .drop input { display: none; }
+
+  .fileinfo {
+    display: none; align-items: center; gap: 10px; margin-top: 12px;
+    background: var(--accent-soft); border: 1px solid var(--card-border); border-radius: 10px; padding: 8px 12px;
+    font-size: .92rem;
+  }
+  .fileinfo.show { display: flex; }
+  .fileinfo .fname { font-weight: 700; direction: ltr; unicode-bidi: embed; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fileinfo .fsize { color: var(--ink-faint); font-size: .82rem; white-space: nowrap; }
+  .fileinfo button {
+    margin-inline-start: auto; background: transparent; border: 1px solid var(--field-border);
+    border-radius: 8px; padding: 2px 12px; cursor: pointer; color: var(--ink-soft); min-height: 36px;
+  }
+
+  .paste-toggle { margin-top: 12px; }
+  .paste-toggle summary { cursor: pointer; color: var(--accent-strong); font-size: .92rem; font-weight: 500; padding: 4px 0; }
+  .paste-toggle textarea {
+    width: 100%; margin-top: 8px; border: 1px solid var(--field-border); border-radius: 10px;
+    background: var(--field-bg); color: var(--ink); padding: 10px 12px; font-size: .8rem;
+    direction: ltr; text-align: left; resize: vertical; min-height: 110px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  .field { margin-top: 18px; }
+  .field label { display: block; font-weight: 700; font-size: .95rem; margin-bottom: 6px; }
+  .field label .opt { font-weight: 400; color: var(--ink-faint); font-size: .83rem; }
+  .field .hint { color: var(--ink-faint); font-size: .83rem; margin-top: 5px; }
+  .pwrow { position: relative; }
+  .pwrow input, .field > input {
+    width: 100%; border: 1px solid var(--field-border); border-radius: 10px; background: var(--field-bg);
+    color: var(--ink); padding: 10px 14px; font-size: 1rem; min-height: 46px;
+  }
+  .pwrow input { padding-inline-end: 48px; }
+  .pwrow input:focus, .field > input:focus, .paste-toggle textarea:focus {
+    outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent);
+  }
+  .eye {
+    position: absolute; inset-inline-end: 6px; top: 50%; transform: translateY(-50%);
+    background: transparent; border: 0; cursor: pointer; color: var(--ink-faint);
+    width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px;
+  }
+  .eye svg { width: 21px; height: 21px; }
+
+  .convert {
+    width: 100%; margin-top: 24px; border: 0; border-radius: 12px; cursor: pointer;
+    background: var(--accent); color: #fff; font-size: 1.08rem; font-weight: 800;
+    padding: 13px 16px; min-height: 52px; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  @media (prefers-color-scheme: dark) { .convert { color: #052219; } }
+  .convert:hover { background: var(--accent-strong); }
+  .convert:disabled { opacity: .6; cursor: wait; }
+  .convert .spin {
+    width: 19px; height: 19px; border-radius: 50%; display: none;
+    border: 3px solid rgba(255,255,255,.35); border-top-color: #fff;
+    animation: sp 0.8s linear infinite;
+  }
+  .convert.busy .spin { display: inline-block; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .convert .spin { animation: none; } }
+
+  .secure-note { display: flex; gap: 9px; margin-top: 14px; color: var(--ink-soft); font-size: .88rem; align-items: flex-start; }
+  .secure-note svg { width: 20px; height: 20px; flex: none; color: var(--accent); margin-top: 3px; }
+
+  .alert {
+    display: none; border-radius: 12px; padding: 12px 16px; margin-top: 18px; font-size: .95rem;
+    background: var(--danger-bg); border: 1px solid var(--danger-border); color: var(--danger-ink);
+  }
+  .alert.show { display: block; }
+
+  #result { display: none; }
+  #result.show { display: block; }
+  .ok-banner {
+    background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok-ink);
+    border-radius: 12px; padding: 12px 16px; font-weight: 700; margin-bottom: 16px;
+    display: flex; gap: 9px; align-items: center;
+  }
+  .ok-banner svg { width: 22px; height: 22px; flex: none; }
+  .kv { margin-bottom: 14px; }
+  .kv .k { font-size: .85rem; color: var(--ink-faint); font-weight: 700; margin-bottom: 4px; }
+  .kv .vrow { display: flex; gap: 8px; align-items: stretch; }
+  .kv .v {
+    flex: 1; direction: ltr; text-align: left; background: var(--mono-bg); border: 1px solid var(--card-border);
+    border-radius: 10px; padding: 9px 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: .8rem; word-break: break-all; display: flex; align-items: center; min-height: 44px;
+  }
+  .copybtn {
+    flex: none; border: 1px solid var(--field-border); background: var(--card); color: var(--ink-soft);
+    border-radius: 10px; padding: 6px 14px; cursor: pointer; font-size: .88rem; min-height: 44px; min-width: 64px;
+  }
+  .copybtn:hover { border-color: var(--accent); color: var(--accent-strong); }
+  .download {
+    width: 100%; margin-top: 8px; border: 0; border-radius: 12px; cursor: pointer;
+    background: var(--accent); color: #fff; font-size: 1.05rem; font-weight: 800;
+    padding: 13px 16px; min-height: 52px; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  @media (prefers-color-scheme: dark) { .download { color: #052219; } }
+  .download svg { width: 21px; height: 21px; }
+  .download:hover { background: var(--accent-strong); }
+  .dl-note { text-align: center; color: var(--ink-faint); font-size: .85rem; margin-top: 8px; }
+
+  .guide ol { margin: 0; padding-inline-start: 22px; color: var(--ink-soft); }
+  .guide ol li { margin-bottom: 7px; }
+  .guide ol li b, .guide p b { color: var(--ink); }
+  .guide .addr-inline {
+    direction: ltr; unicode-bidi: embed; font-family: ui-monospace, Menlo, monospace; font-size: .82em;
+    background: var(--mono-bg); border-radius: 6px; padding: 1px 6px; word-break: break-all;
+  }
+  .links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .links a {
+    display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+    border: 1px solid var(--field-border); border-radius: 10px; padding: 9px 16px;
+    color: var(--accent-strong); font-weight: 700; background: var(--field-bg); min-height: 44px;
+  }
+  .links a:hover { border-color: var(--accent); }
+  .links a svg { width: 17px; height: 17px; }
+
+  .langbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .langbar-label { font-size: .88rem; font-weight: 700; color: var(--ink-soft); }
+  .lang-btns { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+  .lang-btn {
+    border: 1px solid var(--field-border); background: var(--card); color: var(--ink-soft);
+    border-radius: 999px; padding: 5px 14px; cursor: pointer; font-size: .88rem; font-weight: 600; min-height: 36px;
+  }
+  .lang-btn:hover { border-color: var(--accent); color: var(--accent-strong); }
+  .lang-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  @media (prefers-color-scheme: dark) { .lang-btn.active { color: #052219; } }
+
+  footer.warn { color: var(--ink-soft); font-size: .88rem; text-align: center; padding: 4px 10px 0; }
+  footer.warn b { color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="langbar">
+    <span class="langbar-label" data-i18n="langLabel">Language</span>
+    <div class="lang-btns" role="group" aria-label="Language">
+      <button type="button" class="lang-btn active" data-lang-btn="en">English</button>
+      <button type="button" class="lang-btn" data-lang-btn="fa">فارسی</button>
+      <button type="button" class="lang-btn" data-lang-btn="ja">日本語</button>
+      <button type="button" class="lang-btn" data-lang-btn="zh">中文</button>
+    </div>
+  </div>
+
+  <header class="intro">
+    <h1 data-i18n="introTitle">From a DID file to a Talisman wallet</h1>
+    <p data-i18n-html="introText">If you were active on Technocore Chat / FLOP with a <b>did:key</b> and an <b>identity.pem</b> file, you don't need to create a new wallet. Provide your <b>.pem</b> file and its password here and get a ready-to-import <b>JSON</b> file for <b>Talisman</b> — with the same address and the same identity you had before.</p>
+  </header>
+
+  <div class="how">
+    <div class="step"><span class="n" data-i18n="num1">1</span><b data-i18n="step1Title">Upload the .pem file</b><span data-i18n="step1Desc">Your identity.pem file and its password</span></div>
+    <div class="step"><span class="n" data-i18n="num2">2</span><b data-i18n="step2Title">Create the JSON file</b><span data-i18n="step2Desc">Standard Polkadot.js format, ed25519 type</span></div>
+    <div class="step"><span class="n" data-i18n="num3">3</span><b data-i18n="step3Title">Import into Talisman</b><span data-i18n="step3Desc">From the Import via JSON option</span></div>
+  </div>
+
+  <section class="card" data-i18n-aria="converterLabel" aria-label="File converter">
+    <h2><span data-i18n="cardTitle">Create the JSON file</span> <span class="sub" data-i18n="cardSub">— everything happens on your own device</span></h2>
+
+    <div class="drop" id="drop" role="button" tabindex="0" data-i18n-aria="dropAria" aria-label="Choose a PEM file">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+      <div class="big" data-i18n="dropBig">Drop your identity.pem file here</div>
+      <div class="small" data-i18n="dropSmall">or click to choose a file — .pem extension</div>
+      <input type="file" id="fileInput" accept=".pem,.key,.txt,text/plain" />
+    </div>
+    <div class="fileinfo" id="fileInfo">
+      <span class="fname" id="fileName"></span>
+      <span class="fsize" id="fileSize"></span>
+      <button type="button" id="removeFile" data-i18n="removeFile">Remove</button>
+    </div>
+
+    <details class="paste-toggle">
+      <summary data-i18n="pasteSummary">Don't have the file? Paste the PEM text</summary>
+      <textarea id="pemText" spellcheck="false" placeholder="-----BEGIN ENCRYPTED PRIVATE KEY-----&#10;...&#10;-----END ENCRYPTED PRIVATE KEY-----"></textarea>
+    </details>
+
+    <div class="field">
+      <label for="pemPassword" data-i18n="pemPassLabel">Password for the .pem file</label>
+      <div class="pwrow">
+        <input type="password" id="pemPassword" autocomplete="off" data-i18n-ph="pemPassPh" placeholder="The password you set when you created your DID" />
+        <button type="button" class="eye" data-eye="pemPassword" data-i18n-aria="showPass" aria-label="Show password">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="jsonPassword"><span data-i18n="jsonPassLabel">Password for the new JSON file</span> <span class="opt" data-i18n="optional">(optional)</span></label>
+      <div class="pwrow">
+        <input type="password" id="jsonPassword" autocomplete="new-password" data-i18n-ph="jsonPassPh" placeholder="A password to unlock the wallet in Talisman" />
+        <button type="button" class="eye" data-eye="jsonPassword" data-i18n-aria="showPass" aria-label="Show password">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
+      <div class="hint" data-i18n="jsonPassHint">If you leave it empty, your .pem password will be used for the JSON file. You will need this password when importing into Talisman; don't forget it.</div>
+    </div>
+
+    <div class="field">
+      <label for="accountName"><span data-i18n="accountNameLabel">Account name in the wallet</span> <span class="opt" data-i18n="optional">(optional)</span></label>
+      <input type="text" id="accountName" data-i18n-ph="accountNamePh" placeholder="e.g. FLOP DID" maxlength="64" />
+    </div>
+
+    <button type="button" class="convert" id="convertBtn">
+      <span class="spin" aria-hidden="true"></span>
+      <span id="convertLabel" data-i18n="convert">Create JSON file</span>
+    </button>
+
+    <div class="secure-note">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+      <span data-i18n-html="secureNote">Your .pem file, passwords and private key <b>never leave your device</b>; the conversion runs entirely in this browser and nothing is sent to any server.</span>
+    </div>
+
+    <div class="alert" id="errorBox" role="alert"></div>
+  </section>
+
+  <section class="card" id="result" data-i18n-aria="resultLabel" aria-label="Conversion result">
+    <div class="ok-banner">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5.5"/></svg>
+      <span data-i18n="resultBanner">JSON file created — before downloading, check the address against your own:</span>
+    </div>
+
+    <div class="kv">
+      <div class="k" data-i18n="didLabel">Your DID</div>
+      <div class="vrow">
+        <div class="v" id="resDid"></div>
+        <button type="button" class="copybtn" data-copy="resDid" data-i18n="copy">Copy</button>
+      </div>
+    </div>
+    <div class="kv">
+      <div class="k" data-i18n="addrLabel">Wallet address (generic format — the one Talisman and FLOP show)</div>
+      <div class="vrow">
+        <div class="v" id="resAddr"></div>
+        <button type="button" class="copybtn" data-copy="resAddr" data-i18n="copy">Copy</button>
+      </div>
+    </div>
+    <div class="kv">
+      <div class="k" data-i18n="addrDotLabel">The same address in Polkadot format (if you see it in this form somewhere, it is the same account)</div>
+      <div class="vrow">
+        <div class="v" id="resAddrDot"></div>
+        <button type="button" class="copybtn" data-copy="resAddrDot" data-i18n="copy">Copy</button>
+      </div>
+    </div>
+
+    <button type="button" class="download" id="downloadBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></svg>
+      <span data-i18n="download">Download JSON file</span>
+    </button>
+    <div class="dl-note" id="dlNote"></div>
+  </section>
+
+  <section class="card guide" data-i18n-aria="guideLabel" aria-label="Import guide">
+    <h2 data-i18n="guideTitle">Next step: import into Talisman</h2>
+    <ol>
+      <li data-i18n-html="guide1">Open the <b>Talisman</b> extension and click <b>Add Account</b>.</li>
+      <li data-i18n-html="guide2">Choose <b>Import via JSON</b>. (The Private Key and Recovery Phrase options do not work for this account.)</li>
+      <li data-i18n-html="guide3">Select the downloaded JSON file and enter the <b>JSON file password</b> — the one you created here.</li>
+      <li data-i18n="guide4">Make sure the address Talisman shows is the same as the address above, then finish the import.</li>
+    </ol>
+    <p style="color:var(--ink-soft)"><span data-i18n="guideAfterPre">After importing, connect with the same account</span> <span class="addr-inline" id="guideAddr"></span> <span data-i18n="guideAfterPost">to continue your activity on FLOP:</span></p>
+    <div class="links">
+      <a href="https://faucet.flop.network/" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
+        <span data-i18n="faucetLink">FLOP Faucet — get test tokens</span>
+      </a>
+      <a href="https://chat.flop.network/" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
+        <span data-i18n="chatLink">FLOP Chat</span>
+      </a>
+    </div>
+  </section>
+
+  <footer class="warn" data-i18n-html="footerWarn">
+    The JSON file together with its password means full access to the wallet. <b>Keep both to yourself only</b> and never send them to anyone — not even in a chat.
+  </footer>
+</div>
+
+<script>
+/* tweetnacl v1.0.3 — vendored inline (public domain / Unlicense, https://tweetnacl.cr.yp.to) */
+!function(i){"use strict";var m=function(r,n){this.hi=0|r,this.lo=0|n},v=function(r){var n,e=new Float64Array(16);if(r)for(n=0;n<r.length;n++)e[n]=r[n];return e},a=function(){throw new Error("no PRNG")},o=new Uint8Array(16),e=new Uint8Array(32);e[0]=9;var c=v(),w=v([1]),g=v([56129,1]),y=v([30883,4953,19914,30187,55467,16705,2637,112,59544,30585,16505,36039,65139,11119,27886,20995]),l=v([61785,9906,39828,60374,45398,33411,5274,224,53552,61171,33010,6542,64743,22239,55772,9222]),t=v([54554,36645,11616,51542,42930,38181,51040,26924,56412,64982,57905,49316,21502,52590,14035,8553]),f=v([26200,26214,26214,26214,26214,26214,26214,26214,26214,26214,26214,26214,26214,26214,26214,26214]),s=v([41136,18958,6951,50414,58488,44335,6150,12099,55207,15867,153,11085,57099,20417,9344,11139]);function h(r,n){return r<<n|r>>>32-n}function b(r,n){var e=255&r[n+3];return(e=(e=e<<8|255&r[n+2])<<8|255&r[n+1])<<8|255&r[n+0]}function B(r,n){var e=r[n]<<24|r[n+1]<<16|r[n+2]<<8|r[n+3],t=r[n+4]<<24|r[n+5]<<16|r[n+6]<<8|r[n+7];return new m(e,t)}function p(r,n,e){var t;for(t=0;t<4;t++)r[n+t]=255&e,e>>>=8}function S(r,n,e){r[n]=e.hi>>24&255,r[n+1]=e.hi>>16&255,r[n+2]=e.hi>>8&255,r[n+3]=255&e.hi,r[n+4]=e.lo>>24&255,r[n+5]=e.lo>>16&255,r[n+6]=e.lo>>8&255,r[n+7]=255&e.lo}function u(r,n,e,t,o){var i,a=0;for(i=0;i<o;i++)a|=r[n+i]^e[t+i];return(1&a-1>>>8)-1}function A(r,n,e,t){return u(r,n,e,t,16)}function _(r,n,e,t){return u(r,n,e,t,32)}function U(r,n,e,t,o){var i,a,f,u=new Uint32Array(16),c=new Uint32Array(16),w=new Uint32Array(16),y=new Uint32Array(4);for(i=0;i<4;i++)c[5*i]=b(t,4*i),c[1+i]=b(e,4*i),c[6+i]=b(n,4*i),c[11+i]=b(e,16+4*i);for(i=0;i<16;i++)w[i]=c[i];for(i=0;i<20;i++){for(a=0;a<4;a++){for(f=0;f<4;f++)y[f]=c[(5*a+4*f)%16];for(y[1]^=h(y[0]+y[3]|0,7),y[2]^=h(y[1]+y[0]|0,9),y[3]^=h(y[2]+y[1]|0,13),y[0]^=h(y[3]+y[2]|0,18),f=0;f<4;f++)u[4*a+(a+f)%4]=y[f]}for(f=0;f<16;f++)c[f]=u[f]}if(o){for(i=0;i<16;i++)c[i]=c[i]+w[i]|0;for(i=0;i<4;i++)c[5*i]=c[5*i]-b(t,4*i)|0,c[6+i]=c[6+i]-b(n,4*i)|0;for(i=0;i<4;i++)p(r,4*i,c[5*i]),p(r,16+4*i,c[6+i])}else for(i=0;i<16;i++)p(r,4*i,c[i]+w[i]|0)}function E(r,n,e,t){U(r,n,e,t,!1)}function x(r,n,e,t){return U(r,n,e,t,!0),0}var d=new Uint8Array([101,120,112,97,110,100,32,51,50,45,98,121,116,101,32,107]);function K(r,n,e,t,o,i,a){var f,u,c=new Uint8Array(16),w=new Uint8Array(64);if(!o)return 0;for(u=0;u<16;u++)c[u]=0;for(u=0;u<8;u++)c[u]=i[u];for(;64<=o;){for(E(w,c,a,d),u=0;u<64;u++)r[n+u]=(e?e[t+u]:0)^w[u];for(f=1,u=8;u<16;u++)f=f+(255&c[u])|0,c[u]=255&f,f>>>=8;o-=64,n+=64,e&&(t+=64)}if(0<o)for(E(w,c,a,d),u=0;u<o;u++)r[n+u]=(e?e[t+u]:0)^w[u];return 0}function Y(r,n,e,t,o){return K(r,n,null,0,e,t,o)}function L(r,n,e,t,o){var i=new Uint8Array(32);return x(i,t,o,d),Y(r,n,e,t.subarray(16),i)}function T(r,n,e,t,o,i,a){var f=new Uint8Array(32);return x(f,i,a,d),K(r,n,e,t,o,i.subarray(16),f)}function k(r,n){var e,t=0;for(e=0;e<17;e++)t=t+(r[e]+n[e]|0)|0,r[e]=255&t,t>>>=8}var z=new Uint32Array([5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,252]);function R(r,n,e,t,o,i){var a,f,u,c,w=new Uint32Array(17),y=new Uint32Array(17),l=new Uint32Array(17),s=new Uint32Array(17),h=new Uint32Array(17);for(u=0;u<17;u++)y[u]=l[u]=0;for(u=0;u<16;u++)y[u]=i[u];for(y[3]&=15,y[4]&=252,y[7]&=15,y[8]&=252,y[11]&=15,y[12]&=252,y[15]&=15;0<o;){for(u=0;u<17;u++)s[u]=0;for(u=0;u<16&&u<o;++u)s[u]=e[t+u];for(s[u]=1,t+=u,o-=u,k(l,s),f=0;f<17;f++)for(u=w[f]=0;u<17;u++)w[f]=w[f]+l[u]*(u<=f?y[f-u]:320*y[f+17-u]|0)|0;for(f=0;f<17;f++)l[f]=w[f];for(u=c=0;u<16;u++)c=c+l[u]|0,l[u]=255&c,c>>>=8;for(c=c+l[16]|0,l[16]=3&c,c=5*(c>>>2)|0,u=0;u<16;u++)c=c+l[u]|0,l[u]=255&c,c>>>=8;c=c+l[16]|0,l[16]=c}for(u=0;u<17;u++)h[u]=l[u];for(k(l,z),a=0|-(l[16]>>>7),u=0;u<17;u++)l[u]^=a&(h[u]^l[u]);for(u=0;u<16;u++)s[u]=i[u+16];for(s[16]=0,k(l,s),u=0;u<16;u++)r[n+u]=l[u];return 0}function P(r,n,e,t,o,i){var a=new Uint8Array(16);return R(a,0,e,t,o,i),A(r,n,a,0)}function M(r,n,e,t,o){var i;if(e<32)return-1;for(T(r,0,n,0,e,t,o),R(r,16,r,32,e-32,r),i=0;i<16;i++)r[i]=0;return 0}function N(r,n,e,t,o){var i,a=new Uint8Array(32);if(e<32)return-1;if(L(a,0,32,t,o),0!==P(n,16,n,32,e-32,a))return-1;for(T(r,0,n,0,e,t,o),i=0;i<32;i++)r[i]=0;return 0}function O(r,n){var e;for(e=0;e<16;e++)r[e]=0|n[e]}function C(r){var n,e;for(e=0;e<16;e++)r[e]+=65536,n=Math.floor(r[e]/65536),r[(e+1)*(e<15?1:0)]+=n-1+37*(n-1)*(15===e?1:0),r[e]-=65536*n}function F(r,n,e){for(var t,o=~(e-1),i=0;i<16;i++)t=o&(r[i]^n[i]),r[i]^=t,n[i]^=t}function Z(r,n){var e,t,o,i=v(),a=v();for(e=0;e<16;e++)a[e]=n[e];for(C(a),C(a),C(a),t=0;t<2;t++){for(i[0]=a[0]-65517,e=1;e<15;e++)i[e]=a[e]-65535-(i[e-1]>>16&1),i[e-1]&=65535;i[15]=a[15]-32767-(i[14]>>16&1),o=i[15]>>16&1,i[14]&=65535,F(a,i,1-o)}for(e=0;e<16;e++)r[2*e]=255&a[e],r[2*e+1]=a[e]>>8}function G(r,n){var e=new Uint8Array(32),t=new Uint8Array(32);return Z(e,r),Z(t,n),_(e,0,t,0)}function q(r){var n=new Uint8Array(32);return Z(n,r),1&n[0]}function D(r,n){var e;for(e=0;e<16;e++)r[e]=n[2*e]+(n[2*e+1]<<8);r[15]&=32767}function I(r,n,e){var t;for(t=0;t<16;t++)r[t]=n[t]+e[t]|0}function V(r,n,e){var t;for(t=0;t<16;t++)r[t]=n[t]-e[t]|0}function X(r,n,e){var t,o,i=new Float64Array(31);for(t=0;t<31;t++)i[t]=0;for(t=0;t<16;t++)for(o=0;o<16;o++)i[t+o]+=n[t]*e[o];for(t=0;t<15;t++)i[t]+=38*i[t+16];for(t=0;t<16;t++)r[t]=i[t];C(r),C(r)}function j(r,n){X(r,n,n)}function H(r,n){var e,t=v();for(e=0;e<16;e++)t[e]=n[e];for(e=253;0<=e;e--)j(t,t),2!==e&&4!==e&&X(t,t,n);for(e=0;e<16;e++)r[e]=t[e]}function J(r,n){var e,t=v();for(e=0;e<16;e++)t[e]=n[e];for(e=250;0<=e;e--)j(t,t),1!==e&&X(t,t,n);for(e=0;e<16;e++)r[e]=t[e]}function Q(r,n,e){var t,o,i=new Uint8Array(32),a=new Float64Array(80),f=v(),u=v(),c=v(),w=v(),y=v(),l=v();for(o=0;o<31;o++)i[o]=n[o];for(i[31]=127&n[31]|64,i[0]&=248,D(a,e),o=0;o<16;o++)u[o]=a[o],w[o]=f[o]=c[o]=0;for(f[0]=w[0]=1,o=254;0<=o;--o)F(f,u,t=i[o>>>3]>>>(7&o)&1),F(c,w,t),I(y,f,c),V(f,f,c),I(c,u,w),V(u,u,w),j(w,y),j(l,f),X(f,c,f),X(c,u,y),I(y,f,c),V(f,f,c),j(u,f),V(c,w,l),X(f,c,g),I(f,f,w),X(c,c,f),X(f,w,l),X(w,u,a),j(u,y),F(f,u,t),F(c,w,t);for(o=0;o<16;o++)a[o+16]=f[o],a[o+32]=c[o],a[o+48]=u[o],a[o+64]=w[o];var s=a.subarray(32),h=a.subarray(16);return H(s,s),X(h,h,s),Z(r,h),0}function W(r,n){return Q(r,n,e)}function $(r,n){return a(n,32),W(r,n)}function rr(r,n,e){var t=new Uint8Array(32);return Q(t,e,n),x(r,o,t,d)}var nr=M,er=N;function tr(){var r,n,e,t=0,o=0,i=0,a=0,f=65535;for(e=0;e<arguments.length;e++)t+=(r=arguments[e].lo)&f,o+=r>>>16,i+=(n=arguments[e].hi)&f,a+=n>>>16;return new m((i+=(o+=t>>>16)>>>16)&f|(a+=i>>>16)<<16,t&f|o<<16)}function or(r,n){return new m(r.hi>>>n,r.lo>>>n|r.hi<<32-n)}function ir(){var r,n=0,e=0;for(r=0;r<arguments.length;r++)n^=arguments[r].lo,e^=arguments[r].hi;return new m(e,n)}function ar(r,n){var e,t,o=32-n;return n<32?(e=r.hi>>>n|r.lo<<o,t=r.lo>>>n|r.hi<<o):n<64&&(e=r.lo>>>n|r.hi<<o,t=r.hi>>>n|r.lo<<o),new m(e,t)}var fr=[new m(1116352408,3609767458),new m(1899447441,602891725),new m(3049323471,3964484399),new m(3921009573,2173295548),new m(961987163,4081628472),new m(1508970993,3053834265),new m(2453635748,2937671579),new m(2870763221,3664609560),new m(3624381080,2734883394),new m(310598401,1164996542),new m(607225278,1323610764),new m(1426881987,3590304994),new m(1925078388,4068182383),new m(2162078206,991336113),new m(2614888103,633803317),new m(3248222580,3479774868),new m(3835390401,2666613458),new m(4022224774,944711139),new m(264347078,2341262773),new m(604807628,2007800933),new m(770255983,1495990901),new m(1249150122,1856431235),new m(1555081692,3175218132),new m(1996064986,2198950837),new m(2554220882,3999719339),new m(2821834349,766784016),new m(2952996808,2566594879),new m(3210313671,3203337956),new m(3336571891,1034457026),new m(3584528711,2466948901),new m(113926993,3758326383),new m(338241895,168717936),new m(666307205,1188179964),new m(773529912,1546045734),new m(1294757372,1522805485),new m(1396182291,2643833823),new m(1695183700,2343527390),new m(1986661051,1014477480),new m(2177026350,1206759142),new m(2456956037,344077627),new m(2730485921,1290863460),new m(2820302411,3158454273),new m(3259730800,3505952657),new m(3345764771,106217008),new m(3516065817,3606008344),new m(3600352804,1432725776),new m(4094571909,1467031594),new m(275423344,851169720),new m(430227734,3100823752),new m(506948616,1363258195),new m(659060556,3750685593),new m(883997877,3785050280),new m(958139571,3318307427),new m(1322822218,3812723403),new m(1537002063,2003034995),new m(1747873779,3602036899),new m(1955562222,1575990012),new m(2024104815,1125592928),new m(2227730452,2716904306),new m(2361852424,442776044),new m(2428436474,593698344),new m(2756734187,3733110249),new m(3204031479,2999351573),new m(3329325298,3815920427),new m(3391569614,3928383900),new m(3515267271,566280711),new m(3940187606,3454069534),new m(4118630271,4000239992),new m(116418474,1914138554),new m(174292421,2731055270),new m(289380356,3203993006),new m(460393269,320620315),new m(685471733,587496836),new m(852142971,1086792851),new m(1017036298,365543100),new m(1126000580,2618297676),new m(1288033470,3409855158),new m(1501505948,4234509866),new m(1607167915,987167468),new m(1816402316,1246189591)];function ur(r,n,e){var t,o,i,a=[],f=[],u=[],c=[];for(o=0;o<8;o++)a[o]=u[o]=B(r,8*o);for(var w,y,l,s,h,v,g,b,p,A,_,U,E,x,d=0;128<=e;){for(o=0;o<16;o++)c[o]=B(n,8*o+d);for(o=0;o<80;o++){for(i=0;i<8;i++)f[i]=u[i];for(t=tr(u[7],ir(ar(x=u[4],14),ar(x,18),ar(x,41)),(p=u[4],A=u[5],_=u[6],0,U=p.hi&A.hi^~p.hi&_.hi,E=p.lo&A.lo^~p.lo&_.lo,new m(U,E)),fr[o],c[o%16]),f[7]=tr(t,ir(ar(b=u[0],28),ar(b,34),ar(b,39)),(l=u[0],s=u[1],h=u[2],0,v=l.hi&s.hi^l.hi&h.hi^s.hi&h.hi,g=l.lo&s.lo^l.lo&h.lo^s.lo&h.lo,new m(v,g))),f[3]=tr(f[3],t),i=0;i<8;i++)u[(i+1)%8]=f[i];if(o%16==15)for(i=0;i<16;i++)c[i]=tr(c[i],c[(i+9)%16],ir(ar(y=c[(i+1)%16],1),ar(y,8),or(y,7)),ir(ar(w=c[(i+14)%16],19),ar(w,61),or(w,6)))}for(o=0;o<8;o++)u[o]=tr(u[o],a[o]),a[o]=u[o];d+=128,e-=128}for(o=0;o<8;o++)S(r,8*o,a[o]);return e}var cr=new Uint8Array([106,9,230,103,243,188,201,8,187,103,174,133,132,202,167,59,60,110,243,114,254,148,248,43,165,79,245,58,95,29,54,241,81,14,82,127,173,230,130,209,155,5,104,140,43,62,108,31,31,131,217,171,251,65,189,107,91,224,205,25,19,126,33,121]);function wr(r,n,e){var t,o=new Uint8Array(64),i=new Uint8Array(256),a=e;for(t=0;t<64;t++)o[t]=cr[t];for(ur(o,n,e),e%=128,t=0;t<256;t++)i[t]=0;for(t=0;t<e;t++)i[t]=n[a-e+t];for(i[e]=128,i[(e=256-128*(e<112?1:0))-9]=0,S(i,e-8,new m(a/536870912|0,a<<3)),ur(o,i,e),t=0;t<64;t++)r[t]=o[t];return 0}function yr(r,n){var e=v(),t=v(),o=v(),i=v(),a=v(),f=v(),u=v(),c=v(),w=v();V(e,r[1],r[0]),V(w,n[1],n[0]),X(e,e,w),I(t,r[0],r[1]),I(w,n[0],n[1]),X(t,t,w),X(o,r[3],n[3]),X(o,o,l),X(i,r[2],n[2]),I(i,i,i),V(a,t,e),V(f,i,o),I(u,i,o),I(c,t,e),X(r[0],a,f),X(r[1],c,u),X(r[2],u,f),X(r[3],a,c)}function lr(r,n,e){var t;for(t=0;t<4;t++)F(r[t],n[t],e)}function sr(r,n){var e=v(),t=v(),o=v();H(o,n[2]),X(e,n[0],o),X(t,n[1],o),Z(r,t),r[31]^=q(e)<<7}function hr(r,n,e){var t,o;for(O(r[0],c),O(r[1],w),O(r[2],w),O(r[3],c),o=255;0<=o;--o)lr(r,n,t=e[o/8|0]>>(7&o)&1),yr(n,r),yr(r,r),lr(r,n,t)}function vr(r,n){var e=[v(),v(),v(),v()];O(e[0],t),O(e[1],f),O(e[2],w),X(e[3],t,f),hr(r,e,n)}function gr(r,n,e){var t,o=new Uint8Array(64),i=[v(),v(),v(),v()];for(e||a(n,32),wr(o,n,32),o[0]&=248,o[31]&=127,o[31]|=64,vr(i,o),sr(r,i),t=0;t<32;t++)n[t+32]=r[t];return 0}var br=new Float64Array([237,211,245,92,26,99,18,88,214,156,247,162,222,249,222,20,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,16]);function pr(r,n){var e,t,o,i;for(t=63;32<=t;--t){for(e=0,o=t-32,i=t-12;o<i;++o)n[o]+=e-16*n[t]*br[o-(t-32)],e=Math.floor((n[o]+128)/256),n[o]-=256*e;n[o]+=e,n[t]=0}for(o=e=0;o<32;o++)n[o]+=e-(n[31]>>4)*br[o],e=n[o]>>8,n[o]&=255;for(o=0;o<32;o++)n[o]-=e*br[o];for(t=0;t<32;t++)n[t+1]+=n[t]>>8,r[t]=255&n[t]}function Ar(r){var n,e=new Float64Array(64);for(n=0;n<64;n++)e[n]=r[n];for(n=0;n<64;n++)r[n]=0;pr(r,e)}function _r(r,n,e,t){var o,i,a=new Uint8Array(64),f=new Uint8Array(64),u=new Uint8Array(64),c=new Float64Array(64),w=[v(),v(),v(),v()];wr(a,t,32),a[0]&=248,a[31]&=127,a[31]|=64;var y=e+64;for(o=0;o<e;o++)r[64+o]=n[o];for(o=0;o<32;o++)r[32+o]=a[32+o];for(wr(u,r.subarray(32),e+32),Ar(u),vr(w,u),sr(r,w),o=32;o<64;o++)r[o]=t[o];for(wr(f,r,e+64),Ar(f),o=0;o<64;o++)c[o]=0;for(o=0;o<32;o++)c[o]=u[o];for(o=0;o<32;o++)for(i=0;i<32;i++)c[o+i]+=f[o]*a[i];return pr(r.subarray(32),c),y}function Ur(r,n,e,t){var o,i=new Uint8Array(32),a=new Uint8Array(64),f=[v(),v(),v(),v()],u=[v(),v(),v(),v()];if(e<64)return-1;if(function(r,n){var e=v(),t=v(),o=v(),i=v(),a=v(),f=v(),u=v();if(O(r[2],w),D(r[1],n),j(o,r[1]),X(i,o,y),V(o,o,r[2]),I(i,r[2],i),j(a,i),j(f,a),X(u,f,a),X(e,u,o),X(e,e,i),J(e,e),X(e,e,o),X(e,e,i),X(e,e,i),X(r[0],e,i),j(t,r[0]),X(t,t,i),G(t,o)&&X(r[0],r[0],s),j(t,r[0]),X(t,t,i),G(t,o))return 1;q(r[0])===n[31]>>7&&V(r[0],c,r[0]),X(r[3],r[0],r[1])}(u,t))return-1;for(o=0;o<e;o++)r[o]=n[o];for(o=0;o<32;o++)r[o+32]=t[o];if(wr(a,r,e),Ar(a),hr(f,u,a),vr(u,n.subarray(32)),yr(f,u),sr(i,f),e-=64,_(n,0,i,0)){for(o=0;o<e;o++)r[o]=0;return-1}for(o=0;o<e;o++)r[o]=n[o+64];return e}function Er(r,n){if(32!==r.length)throw new Error("bad key size");if(24!==n.length)throw new Error("bad nonce size")}function xr(){for(var r=0;r<arguments.length;r++)if(!(arguments[r]instanceof Uint8Array))throw new TypeError("unexpected type, use Uint8Array")}function dr(r){for(var n=0;n<r.length;n++)r[n]=0}i.lowlevel={crypto_core_hsalsa20:x,crypto_stream_xor:T,crypto_stream:L,crypto_stream_salsa20_xor:K,crypto_stream_salsa20:Y,crypto_onetimeauth:R,crypto_onetimeauth_verify:P,crypto_verify_16:A,crypto_verify_32:_,crypto_secretbox:M,crypto_secretbox_open:N,crypto_scalarmult:Q,crypto_scalarmult_base:W,crypto_box_beforenm:rr,crypto_box_afternm:nr,crypto_box:function(r,n,e,t,o,i){var a=new Uint8Array(32);return rr(a,o,i),nr(r,n,e,t,a)},crypto_box_open:function(r,n,e,t,o,i){var a=new Uint8Array(32);return rr(a,o,i),er(r,n,e,t,a)},crypto_box_keypair:$,crypto_hash:wr,crypto_sign:_r,crypto_sign_keypair:gr,crypto_sign_open:Ur,crypto_secretbox_KEYBYTES:32,crypto_secretbox_NONCEBYTES:24,crypto_secretbox_ZEROBYTES:32,crypto_secretbox_BOXZEROBYTES:16,crypto_scalarmult_BYTES:32,crypto_scalarmult_SCALARBYTES:32,crypto_box_PUBLICKEYBYTES:32,crypto_box_SECRETKEYBYTES:32,crypto_box_BEFORENMBYTES:32,crypto_box_NONCEBYTES:24,crypto_box_ZEROBYTES:32,crypto_box_BOXZEROBYTES:16,crypto_sign_BYTES:64,crypto_sign_PUBLICKEYBYTES:32,crypto_sign_SECRETKEYBYTES:64,crypto_sign_SEEDBYTES:32,crypto_hash_BYTES:64,gf:v,D:y,L:br,pack25519:Z,unpack25519:D,M:X,A:I,S:j,Z:V,pow2523:J,add:yr,set25519:O,modL:pr,scalarmult:hr,scalarbase:vr},i.randomBytes=function(r){var n=new Uint8Array(r);return a(n,r),n},i.secretbox=function(r,n,e){xr(r,n,e),Er(e,n);for(var t=new Uint8Array(32+r.length),o=new Uint8Array(t.length),i=0;i<r.length;i++)t[i+32]=r[i];return M(o,t,t.length,n,e),o.subarray(16)},i.secretbox.open=function(r,n,e){xr(r,n,e),Er(e,n);for(var t=new Uint8Array(16+r.length),o=new Uint8Array(t.length),i=0;i<r.length;i++)t[i+16]=r[i];return t.length<32||0!==N(o,t,t.length,n,e)?null:o.subarray(32)},i.secretbox.keyLength=32,i.secretbox.nonceLength=24,i.secretbox.overheadLength=16,i.scalarMult=function(r,n){if(xr(r,n),32!==r.length)throw new Error("bad n size");if(32!==n.length)throw new Error("bad p size");var e=new Uint8Array(32);return Q(e,r,n),e},i.scalarMult.base=function(r){if(xr(r),32!==r.length)throw new Error("bad n size");var n=new Uint8Array(32);return W(n,r),n},i.scalarMult.scalarLength=32,i.scalarMult.groupElementLength=32,i.box=function(r,n,e,t){var o=i.box.before(e,t);return i.secretbox(r,n,o)},i.box.before=function(r,n){xr(r,n),function(r,n){if(32!==r.length)throw new Error("bad public key size");if(32!==n.length)throw new Error("bad secret key size")}(r,n);var e=new Uint8Array(32);return rr(e,r,n),e},i.box.after=i.secretbox,i.box.open=function(r,n,e,t){var o=i.box.before(e,t);return i.secretbox.open(r,n,o)},i.box.open.after=i.secretbox.open,i.box.keyPair=function(){var r=new Uint8Array(32),n=new Uint8Array(32);return $(r,n),{publicKey:r,secretKey:n}},i.box.keyPair.fromSecretKey=function(r){if(xr(r),32!==r.length)throw new Error("bad secret key size");var n=new Uint8Array(32);return W(n,r),{publicKey:n,secretKey:new Uint8Array(r)}},i.box.publicKeyLength=32,i.box.secretKeyLength=32,i.box.sharedKeyLength=32,i.box.nonceLength=24,i.box.overheadLength=i.secretbox.overheadLength,i.sign=function(r,n){if(xr(r,n),64!==n.length)throw new Error("bad secret key size");var e=new Uint8Array(64+r.length);return _r(e,r,r.length,n),e},i.sign.open=function(r,n){if(xr(r,n),32!==n.length)throw new Error("bad public key size");var e=new Uint8Array(r.length),t=Ur(e,r,r.length,n);if(t<0)return null;for(var o=new Uint8Array(t),i=0;i<o.length;i++)o[i]=e[i];return o},i.sign.detached=function(r,n){for(var e=i.sign(r,n),t=new Uint8Array(64),o=0;o<t.length;o++)t[o]=e[o];return t},i.sign.detached.verify=function(r,n,e){if(xr(r,n,e),64!==n.length)throw new Error("bad signature size");if(32!==e.length)throw new Error("bad public key size");var t,o=new Uint8Array(64+r.length),i=new Uint8Array(64+r.length);for(t=0;t<64;t++)o[t]=n[t];for(t=0;t<r.length;t++)o[t+64]=r[t];return 0<=Ur(i,o,o.length,e)},i.sign.keyPair=function(){var r=new Uint8Array(32),n=new Uint8Array(64);return gr(r,n),{publicKey:r,secretKey:n}},i.sign.keyPair.fromSecretKey=function(r){if(xr(r),64!==r.length)throw new Error("bad secret key size");for(var n=new Uint8Array(32),e=0;e<n.length;e++)n[e]=r[32+e];return{publicKey:n,secretKey:new Uint8Array(r)}},i.sign.keyPair.fromSeed=function(r){if(xr(r),32!==r.length)throw new Error("bad seed size");for(var n=new Uint8Array(32),e=new Uint8Array(64),t=0;t<32;t++)e[t]=r[t];return gr(n,e,!0),{publicKey:n,secretKey:e}},i.sign.publicKeyLength=32,i.sign.secretKeyLength=64,i.sign.seedLength=32,i.sign.signatureLength=64,i.hash=function(r){xr(r);var n=new Uint8Array(64);return wr(n,r,r.length),n},i.hash.hashLength=64,i.verify=function(r,n){return xr(r,n),0!==r.length&&0!==n.length&&(r.length===n.length&&0===u(r,0,n,0,r.length))},i.setPRNG=function(r){a=r},function(){var o="undefined"!=typeof self?self.crypto||self.msCrypto:null;if(o&&o.getRandomValues){i.setPRNG(function(r,n){var e,t=new Uint8Array(n);for(e=0;e<n;e+=65536)o.getRandomValues(t.subarray(e,e+Math.min(n-e,65536)));for(e=0;e<n;e++)r[e]=t[e];dr(t)})}else"undefined"!=typeof require&&(o=require("crypto"))&&o.randomBytes&&i.setPRNG(function(r,n){var e,t=o.randomBytes(n);for(e=0;e<n;e++)r[e]=t[e];dr(t)})}()}("undefined"!=typeof module&&module.exports?module.exports:self.nacl=self.nacl||{});
+</script>
+<script>
+/* scrypt-js v3.0.1 — vendored inline (MIT, https://github.com/ricmoo/scrypt-js) */
+"use strict";
+
+(function(root) {
+    const MAX_VALUE = 0x7fffffff;
+
+    // The SHA256 and PBKDF2 implementation are from scrypt-async-js:
+    // See: https://github.com/dchest/scrypt-async-js
+    function SHA256(m) {
+        const K = new Uint32Array([
+           0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b,
+           0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01,
+           0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7,
+           0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc,
+           0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152,
+           0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147,
+           0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc,
+           0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+           0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819,
+           0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08,
+           0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f,
+           0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
+           0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+       ]);
+
+        let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+        let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+        const w = new Uint32Array(64);
+
+        function blocks(p) {
+            let off = 0, len = p.length;
+            while (len >= 64) {
+                let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7, u, i, j, t1, t2;
+
+                for (i = 0; i < 16; i++) {
+                    j = off + i*4;
+                    w[i] = ((p[j] & 0xff)<<24) | ((p[j+1] & 0xff)<<16) |
+                    ((p[j+2] & 0xff)<<8) | (p[j+3] & 0xff);
+                }
+
+                for (i = 16; i < 64; i++) {
+                    u = w[i-2];
+                    t1 = ((u>>>17) | (u<<(32-17))) ^ ((u>>>19) | (u<<(32-19))) ^ (u>>>10);
+
+                    u = w[i-15];
+                    t2 = ((u>>>7) | (u<<(32-7))) ^ ((u>>>18) | (u<<(32-18))) ^ (u>>>3);
+
+                    w[i] = (((t1 + w[i-7]) | 0) + ((t2 + w[i-16]) | 0)) | 0;
+                }
+
+                for (i = 0; i < 64; i++) {
+                    t1 = ((((((e>>>6) | (e<<(32-6))) ^ ((e>>>11) | (e<<(32-11))) ^
+                             ((e>>>25) | (e<<(32-25)))) + ((e & f) ^ (~e & g))) | 0) +
+                          ((h + ((K[i] + w[i]) | 0)) | 0)) | 0;
+
+                    t2 = ((((a>>>2) | (a<<(32-2))) ^ ((a>>>13) | (a<<(32-13))) ^
+                           ((a>>>22) | (a<<(32-22)))) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+
+                    h = g;
+                    g = f;
+                    f = e;
+                    e = (d + t1) | 0;
+                    d = c;
+                    c = b;
+                    b = a;
+                    a = (t1 + t2) | 0;
+                }
+
+                h0 = (h0 + a) | 0;
+                h1 = (h1 + b) | 0;
+                h2 = (h2 + c) | 0;
+                h3 = (h3 + d) | 0;
+                h4 = (h4 + e) | 0;
+                h5 = (h5 + f) | 0;
+                h6 = (h6 + g) | 0;
+                h7 = (h7 + h) | 0;
+
+                off += 64;
+                len -= 64;
+            }
+        }
+
+        blocks(m);
+
+        let i, bytesLeft = m.length % 64,
+        bitLenHi = (m.length / 0x20000000) | 0,
+        bitLenLo = m.length << 3,
+        numZeros = (bytesLeft < 56) ? 56 : 120,
+        p = m.slice(m.length - bytesLeft, m.length);
+
+        p.push(0x80);
+        for (i = bytesLeft + 1; i < numZeros; i++) { p.push(0); }
+        p.push((bitLenHi >>> 24) & 0xff);
+        p.push((bitLenHi >>> 16) & 0xff);
+        p.push((bitLenHi >>> 8)  & 0xff);
+        p.push((bitLenHi >>> 0)  & 0xff);
+        p.push((bitLenLo >>> 24) & 0xff);
+        p.push((bitLenLo >>> 16) & 0xff);
+        p.push((bitLenLo >>> 8)  & 0xff);
+        p.push((bitLenLo >>> 0)  & 0xff);
+
+        blocks(p);
+
+        return [
+            (h0 >>> 24) & 0xff, (h0 >>> 16) & 0xff, (h0 >>> 8) & 0xff, (h0 >>> 0) & 0xff,
+            (h1 >>> 24) & 0xff, (h1 >>> 16) & 0xff, (h1 >>> 8) & 0xff, (h1 >>> 0) & 0xff,
+            (h2 >>> 24) & 0xff, (h2 >>> 16) & 0xff, (h2 >>> 8) & 0xff, (h2 >>> 0) & 0xff,
+            (h3 >>> 24) & 0xff, (h3 >>> 16) & 0xff, (h3 >>> 8) & 0xff, (h3 >>> 0) & 0xff,
+            (h4 >>> 24) & 0xff, (h4 >>> 16) & 0xff, (h4 >>> 8) & 0xff, (h4 >>> 0) & 0xff,
+            (h5 >>> 24) & 0xff, (h5 >>> 16) & 0xff, (h5 >>> 8) & 0xff, (h5 >>> 0) & 0xff,
+            (h6 >>> 24) & 0xff, (h6 >>> 16) & 0xff, (h6 >>> 8) & 0xff, (h6 >>> 0) & 0xff,
+            (h7 >>> 24) & 0xff, (h7 >>> 16) & 0xff, (h7 >>> 8) & 0xff, (h7 >>> 0) & 0xff
+        ];
+    }
+
+    function PBKDF2_HMAC_SHA256_OneIter(password, salt, dkLen) {
+        // compress password if it's longer than hash block length
+        password = (password.length <= 64) ? password : SHA256(password);
+
+        const innerLen = 64 + salt.length + 4;
+        const inner = new Array(innerLen);
+        const outerKey = new Array(64);
+
+        let i;
+        let dk = [];
+
+        // inner = (password ^ ipad) || salt || counter
+        for (i = 0; i < 64; i++) { inner[i] = 0x36; }
+        for (i = 0; i < password.length; i++) { inner[i] ^= password[i]; }
+        for (i = 0; i < salt.length; i++) { inner[64 + i] = salt[i]; }
+        for (i = innerLen - 4; i < innerLen; i++) { inner[i] = 0; }
+
+        // outerKey = password ^ opad
+        for (i = 0; i < 64; i++) outerKey[i] = 0x5c;
+        for (i = 0; i < password.length; i++) outerKey[i] ^= password[i];
+
+        // increments counter inside inner
+        function incrementCounter() {
+            for (let i = innerLen - 1; i >= innerLen - 4; i--) {
+                inner[i]++;
+                if (inner[i] <= 0xff) return;
+                inner[i] = 0;
+            }
+        }
+
+        // output blocks = SHA256(outerKey || SHA256(inner)) ...
+        while (dkLen >= 32) {
+            incrementCounter();
+            dk = dk.concat(SHA256(outerKey.concat(SHA256(inner))));
+            dkLen -= 32;
+        }
+        if (dkLen > 0) {
+            incrementCounter();
+            dk = dk.concat(SHA256(outerKey.concat(SHA256(inner))).slice(0, dkLen));
+        }
+
+        return dk;
+    }
+
+    // The following is an adaptation of scryptsy
+    // See: https://www.npmjs.com/package/scryptsy
+    function blockmix_salsa8(BY, Yi, r, x, _X) {
+        let i;
+
+        arraycopy(BY, (2 * r - 1) * 16, _X, 0, 16);
+        for (i = 0; i < 2 * r; i++) {
+            blockxor(BY, i * 16, _X, 16);
+            salsa20_8(_X, x);
+            arraycopy(_X, 0, BY, Yi + (i * 16), 16);
+        }
+
+        for (i = 0; i < r; i++) {
+            arraycopy(BY, Yi + (i * 2) * 16, BY, (i * 16), 16);
+        }
+
+        for (i = 0; i < r; i++) {
+            arraycopy(BY, Yi + (i * 2 + 1) * 16, BY, (i + r) * 16, 16);
+        }
+    }
+
+    function R(a, b) {
+        return (a << b) | (a >>> (32 - b));
+    }
+
+    function salsa20_8(B, x) {
+        arraycopy(B, 0, x, 0, 16);
+
+        for (let i = 8; i > 0; i -= 2) {
+            x[ 4] ^= R(x[ 0] + x[12], 7);
+            x[ 8] ^= R(x[ 4] + x[ 0], 9);
+            x[12] ^= R(x[ 8] + x[ 4], 13);
+            x[ 0] ^= R(x[12] + x[ 8], 18);
+            x[ 9] ^= R(x[ 5] + x[ 1], 7);
+            x[13] ^= R(x[ 9] + x[ 5], 9);
+            x[ 1] ^= R(x[13] + x[ 9], 13);
+            x[ 5] ^= R(x[ 1] + x[13], 18);
+            x[14] ^= R(x[10] + x[ 6], 7);
+            x[ 2] ^= R(x[14] + x[10], 9);
+            x[ 6] ^= R(x[ 2] + x[14], 13);
+            x[10] ^= R(x[ 6] + x[ 2], 18);
+            x[ 3] ^= R(x[15] + x[11], 7);
+            x[ 7] ^= R(x[ 3] + x[15], 9);
+            x[11] ^= R(x[ 7] + x[ 3], 13);
+            x[15] ^= R(x[11] + x[ 7], 18);
+            x[ 1] ^= R(x[ 0] + x[ 3], 7);
+            x[ 2] ^= R(x[ 1] + x[ 0], 9);
+            x[ 3] ^= R(x[ 2] + x[ 1], 13);
+            x[ 0] ^= R(x[ 3] + x[ 2], 18);
+            x[ 6] ^= R(x[ 5] + x[ 4], 7);
+            x[ 7] ^= R(x[ 6] + x[ 5], 9);
+            x[ 4] ^= R(x[ 7] + x[ 6], 13);
+            x[ 5] ^= R(x[ 4] + x[ 7], 18);
+            x[11] ^= R(x[10] + x[ 9], 7);
+            x[ 8] ^= R(x[11] + x[10], 9);
+            x[ 9] ^= R(x[ 8] + x[11], 13);
+            x[10] ^= R(x[ 9] + x[ 8], 18);
+            x[12] ^= R(x[15] + x[14], 7);
+            x[13] ^= R(x[12] + x[15], 9);
+            x[14] ^= R(x[13] + x[12], 13);
+            x[15] ^= R(x[14] + x[13], 18);
+        }
+
+        for (let i = 0; i < 16; ++i) {
+            B[i] += x[i];
+        }
+    }
+
+    // naive approach... going back to loop unrolling may yield additional performance
+    function blockxor(S, Si, D, len) {
+        for (let i = 0; i < len; i++) {
+            D[i] ^= S[Si + i]
+        }
+    }
+
+    function arraycopy(src, srcPos, dest, destPos, length) {
+        while (length--) {
+            dest[destPos++] = src[srcPos++];
+        }
+    }
+
+    function checkBufferish(o) {
+        if (!o || typeof(o.length) !== 'number') { return false; }
+
+        for (let i = 0; i < o.length; i++) {
+            const v = o[i];
+            if (typeof(v) !== 'number' || v % 1 || v < 0 || v >= 256) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    function ensureInteger(value, name) {
+        if (typeof(value) !== "number" || (value % 1)) { throw new Error('invalid ' + name); }
+        return value;
+    }
+
+    // N = Cpu cost, r = Memory cost, p = parallelization cost
+    // callback(error, progress, key)
+    function _scrypt(password, salt, N, r, p, dkLen, callback) {
+
+        N = ensureInteger(N, 'N');
+        r = ensureInteger(r, 'r');
+        p = ensureInteger(p, 'p');
+
+        dkLen = ensureInteger(dkLen, 'dkLen');
+
+        if (N === 0 || (N & (N - 1)) !== 0) { throw new Error('N must be power of 2'); }
+
+        if (N > MAX_VALUE / 128 / r) { throw new Error('N too large'); }
+        if (r > MAX_VALUE / 128 / p) { throw new Error('r too large'); }
+
+        if (!checkBufferish(password)) {
+            throw new Error('password must be an array or buffer');
+        }
+        password = Array.prototype.slice.call(password);
+
+        if (!checkBufferish(salt)) {
+            throw new Error('salt must be an array or buffer');
+        }
+        salt = Array.prototype.slice.call(salt);
+
+        let b = PBKDF2_HMAC_SHA256_OneIter(password, salt, p * 128 * r);
+        const B = new Uint32Array(p * 32 * r)
+        for (let i = 0; i < B.length; i++) {
+            const j = i * 4;
+            B[i] = ((b[j + 3] & 0xff) << 24) |
+                   ((b[j + 2] & 0xff) << 16) |
+                   ((b[j + 1] & 0xff) << 8) |
+                   ((b[j + 0] & 0xff) << 0);
+        }
+
+        const XY = new Uint32Array(64 * r);
+        const V = new Uint32Array(32 * r * N);
+
+        const Yi = 32 * r;
+
+        // scratch space
+        const x = new Uint32Array(16);       // salsa20_8
+        const _X = new Uint32Array(16);      // blockmix_salsa8
+
+        const totalOps = p * N * 2;
+        let currentOp = 0;
+        let lastPercent10 = null;
+
+        // Set this to true to abandon the scrypt on the next step
+        let stop = false;
+
+        // State information
+        let state = 0;
+        let i0 = 0, i1;
+        let Bi;
+
+        // How many blockmix_salsa8 can we do per step?
+        const limit = callback ? parseInt(1000 / r): 0xffffffff;
+
+        // Trick from scrypt-async; if there is a setImmediate shim in place, use it
+        const nextTick = (typeof(setImmediate) !== 'undefined') ? setImmediate : setTimeout;
+
+        // This is really all I changed; making scryptsy a state machine so we occasionally
+        // stop and give other evnts on the evnt loop a chance to run. ~RicMoo
+        const incrementalSMix = function() {
+            if (stop) {
+                return callback(new Error('cancelled'), currentOp / totalOps);
+            }
+
+            let steps;
+
+            switch (state) {
+                case 0:
+                    // for (var i = 0; i < p; i++)...
+                    Bi = i0 * 32 * r;
+
+                    arraycopy(B, Bi, XY, 0, Yi);                       // ROMix - 1
+
+                    state = 1;                                         // Move to ROMix 2
+                    i1 = 0;
+
+                    // Fall through
+
+                case 1:
+
+                    // Run up to 1000 steps of the first inner smix loop
+                    steps = N - i1;
+                    if (steps > limit) { steps = limit; }
+                    for (let i = 0; i < steps; i++) {                  // ROMix - 2
+                        arraycopy(XY, 0, V, (i1 + i) * Yi, Yi)         // ROMix - 3
+                        blockmix_salsa8(XY, Yi, r, x, _X);             // ROMix - 4
+                    }
+
+                    // for (var i = 0; i < N; i++)
+                    i1 += steps;
+                    currentOp += steps;
+
+                    if (callback) {
+                        // Call the callback with the progress (optionally stopping us)
+                        const percent10 = parseInt(1000 * currentOp / totalOps);
+                        if (percent10 !== lastPercent10) {
+                            stop = callback(null, currentOp / totalOps);
+                            if (stop) { break; }
+                            lastPercent10 = percent10;
+                        }
+                    }
+
+                    if (i1 < N) { break; }
+
+                    i1 = 0;                                          // Move to ROMix 6
+                    state = 2;
+
+                    // Fall through
+
+                case 2:
+
+                    // Run up to 1000 steps of the second inner smix loop
+                    steps = N - i1;
+                    if (steps > limit) { steps = limit; }
+                    for (let i = 0; i < steps; i++) {                // ROMix - 6
+                        const offset = (2 * r - 1) * 16;             // ROMix - 7
+                        const j = XY[offset] & (N - 1);
+                        blockxor(V, j * Yi, XY, Yi);                 // ROMix - 8 (inner)
+                        blockmix_salsa8(XY, Yi, r, x, _X);           // ROMix - 9 (outer)
+                    }
+
+                    // for (var i = 0; i < N; i++)...
+                    i1 += steps;
+                    currentOp += steps;
+
+                    // Call the callback with the progress (optionally stopping us)
+                    if (callback) {
+                        const percent10 = parseInt(1000 * currentOp / totalOps);
+                        if (percent10 !== lastPercent10) {
+                            stop = callback(null, currentOp / totalOps);
+                            if (stop) { break; }
+                            lastPercent10 = percent10;
+                        }
+                    }
+
+                    if (i1 < N) { break; }
+
+                    arraycopy(XY, 0, B, Bi, Yi);                     // ROMix - 10
+
+                    // for (var i = 0; i < p; i++)...
+                    i0++;
+                    if (i0 < p) {
+                        state = 0;
+                        break;
+                    }
+
+                    b = [];
+                    for (let i = 0; i < B.length; i++) {
+                        b.push((B[i] >>  0) & 0xff);
+                        b.push((B[i] >>  8) & 0xff);
+                        b.push((B[i] >> 16) & 0xff);
+                        b.push((B[i] >> 24) & 0xff);
+                    }
+
+                    const derivedKey = PBKDF2_HMAC_SHA256_OneIter(password, b, dkLen);
+
+                    // Send the result to the callback
+                    if (callback) { callback(null, 1.0, derivedKey); }
+
+                    // Done; don't break (which would reschedule)
+                    return derivedKey;
+            }
+
+            // Schedule the next steps
+            if (callback) { nextTick(incrementalSMix); }
+        }
+
+        // Run the smix state machine until completion
+        if (!callback) {
+            while (true) {
+                const derivedKey = incrementalSMix();
+                if (derivedKey != undefined) { return derivedKey; }
+            }
+        }
+
+        // Bootstrap the async incremental smix
+        incrementalSMix();
+    }
+
+    const lib = {
+        scrypt: function(password, salt, N, r, p, dkLen, progressCallback) {
+            return new Promise(function(resolve, reject) {
+                let lastProgress = 0;
+                if (progressCallback) { progressCallback(0); }
+                _scrypt(password, salt, N, r, p, dkLen, function(error, progress, key) {
+                    if (error) {
+                        reject(error);
+                    } else if (key) {
+                        if (progressCallback && lastProgress !== 1) {
+                            progressCallback(1);
+                        }
+                        resolve(new Uint8Array(key));
+                    } else if (progressCallback && progress !== lastProgress) {
+                        lastProgress = progress;
+                        return progressCallback(progress);
+                    }
+                });
+            });
+        },
+        syncScrypt: function(password, salt, N, r, p, dkLen) {
+            return new Uint8Array(_scrypt(password, salt, N, r, p, dkLen));
+        }
+    };
+
+    // node.js
+    if (typeof(exports) !== 'undefined') {
+       module.exports = lib;
+
+    // RequireJS/AMD
+    // http://www.requirejs.org/docs/api.html
+    // https://github.com/amdjs/amdjs-api/wiki/AMD
+    } else if (typeof(define) === 'function' && define.amd) {
+        define(lib);
+
+    // Web Browsers
+    } else if (root) {
+
+        // If there was an existing library "scrypt", make sure it is still available
+        if (root.scrypt) {
+            root._scrypt = root.scrypt;
+        }
+
+        root.scrypt = lib;
+    }
+
+})(this);
+</script>
+<script>
+'use strict';
+/* Core converter: encrypted PKCS8 PEM (Ed25519) -> Polkadot.js v3 JSON.
+   Depends on globals: nacl (tweetnacl), scrypt (scrypt-js). Uses WebCrypto. */
+
+/* ---------------- base58 ---------------- */
+var B58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+function b58encode(bytes) {
+  if (!bytes.length) return '';
+  var zeros = 0;
+  while (zeros < bytes.length && bytes[zeros] === 0) zeros++;
+  var digits = [0];
+  for (var i = zeros; i < bytes.length; i++) {
+    var carry = bytes[i];
+    for (var j = 0; j < digits.length; j++) {
+      carry += digits[j] << 8;
+      digits[j] = carry % 58;
+      carry = (carry / 58) | 0;
+    }
+    while (carry) { digits.push(carry % 58); carry = (carry / 58) | 0; }
+  }
+  var out = '';
+  for (var a = 0; a < zeros; a++) out += '1';
+  for (var b = digits.length - 1; b >= 0; b--) out += B58_ALPHABET[digits[b]];
+  return out;
+}
+
+/* ---------------- blake2b (64-byte output, unkeyed) ---------------- */
+var B2_IV = [
+  0x6a09e667f3bcc908n, 0xbb67ae8584caa73bn, 0x3c6ef372fe94f82bn, 0xa54ff53a5f1d36f1n,
+  0x510e527fade682d1n, 0x9b05688c2b3e6c1fn, 0x1f83d9abfb41bd6bn, 0x5be0cd19137e2179n
+];
+var B2_SIGMA = [
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+  [14, 10, 4, 8, 9, 15, 13, 6, 1, 12, 0, 2, 11, 7, 5, 3],
+  [11, 8, 12, 0, 5, 2, 15, 13, 10, 14, 3, 6, 7, 1, 9, 4],
+  [7, 9, 3, 1, 13, 12, 11, 14, 2, 6, 5, 10, 4, 0, 15, 8],
+  [9, 0, 5, 7, 2, 4, 10, 15, 14, 1, 11, 12, 6, 8, 3, 13],
+  [2, 12, 6, 10, 0, 11, 8, 3, 4, 13, 7, 5, 15, 14, 1, 9],
+  [12, 5, 1, 15, 14, 13, 4, 10, 0, 7, 6, 3, 9, 2, 8, 11],
+  [13, 11, 7, 14, 12, 1, 3, 9, 5, 0, 15, 4, 8, 6, 2, 10],
+  [6, 15, 14, 9, 11, 3, 0, 8, 12, 2, 13, 7, 1, 4, 10, 5],
+  [10, 2, 8, 4, 7, 6, 1, 5, 15, 11, 9, 14, 3, 12, 13, 0],
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+  [14, 10, 4, 8, 9, 15, 13, 6, 1, 12, 0, 2, 11, 7, 5, 3]
+];
+var MASK64 = (1n << 64n) - 1n;
+function rotr64(x, n) { return ((x >> BigInt(n)) | (x << BigInt(64 - n))) & MASK64; }
+function blake2b512(input) {
+  var h = B2_IV.slice();
+  h[0] ^= 0x01010040n;
+  var m = new Array(16);
+  function compress(counter, isLast) {
+    var v = new Array(16);
+    for (var i = 0; i < 8; i++) { v[i] = h[i]; v[i + 8] = B2_IV[i]; }
+    v[12] ^= BigInt(counter);
+    if (isLast) v[14] ^= MASK64;
+    function G(a, b, c, d, x, y) {
+      v[a] = (v[a] + v[b] + x) & MASK64; v[d] = rotr64(v[d] ^ v[a], 32);
+      v[c] = (v[c] + v[d]) & MASK64; v[b] = rotr64(v[b] ^ v[c], 24);
+      v[a] = (v[a] + v[b] + y) & MASK64; v[d] = rotr64(v[d] ^ v[a], 16);
+      v[c] = (v[c] + v[d]) & MASK64; v[b] = rotr64(v[b] ^ v[c], 63);
+    }
+    for (var r = 0; r < 12; r++) {
+      var s = B2_SIGMA[r];
+      G(0, 4, 8, 12, m[s[0]], m[s[1]]); G(1, 5, 9, 13, m[s[2]], m[s[3]]);
+      G(2, 6, 10, 14, m[s[4]], m[s[5]]); G(3, 7, 11, 15, m[s[6]], m[s[7]]);
+      G(0, 5, 10, 15, m[s[8]], m[s[9]]); G(1, 6, 11, 12, m[s[10]], m[s[11]]);
+      G(2, 7, 8, 13, m[s[12]], m[s[13]]); G(3, 4, 9, 14, m[s[14]], m[s[15]]);
+    }
+    for (var k = 0; k < 8; k++) h[k] ^= v[k] ^ v[k + 8];
+  }
+  var offset = 0, counter = 0;
+  while (input.length - offset > 128) {
+    var dv = new DataView(input.buffer, input.byteOffset + offset, 128);
+    for (var i = 0; i < 16; i++) m[i] = dv.getBigUint64(i * 8, true);
+    counter += 128;
+    compress(counter, false);
+    offset += 128;
+  }
+  var block = new Uint8Array(128);
+  block.set(input.subarray(offset));
+  var bdv = new DataView(block.buffer);
+  for (var j = 0; j < 16; j++) m[j] = bdv.getBigUint64(j * 8, true);
+  counter += input.length - offset;
+  compress(counter, true);
+  var out = new Uint8Array(64);
+  var odv = new DataView(out.buffer);
+  for (var q = 0; q < 8; q++) odv.setBigUint64(q * 8, h[q], true);
+  return out;
+}
+
+/* ---------------- SS58 / DID ---------------- */
+function ss58Encode(prefix, pubkey) {
+  var payload = new Uint8Array(1 + pubkey.length);
+  payload[0] = prefix;
+  payload.set(pubkey, 1);
+  var pre = new TextEncoder().encode('SS58PRE');
+  var data = new Uint8Array(pre.length + payload.length);
+  data.set(pre); data.set(payload, pre.length);
+  var chk = blake2b512(data).subarray(0, 2);
+  var full = new Uint8Array(payload.length + 2);
+  full.set(payload); full.set(chk, payload.length);
+  return b58encode(full);
+}
+function didFromPubkey(pubkey) {
+  var data = new Uint8Array(2 + pubkey.length);
+  data[0] = 0xed; data[1] = 0x01;
+  data.set(pubkey, 2);
+  return 'did:key:z' + b58encode(data);
+}
+
+/* ---------------- minimal DER parser ---------------- */
+function derParse(buf, offset) {
+  offset = offset || 0;
+  var start = offset;
+  var tag = buf[offset++];
+  var lenByte = buf[offset++];
+  var len;
+  if (lenByte < 0x80) { len = lenByte; }
+  else {
+    var n = lenByte & 0x7f;
+    len = 0;
+    for (var i = 0; i < n; i++) len = (len << 8) | buf[offset++];
+  }
+  var contentStart = offset;
+  var contentEnd = offset + len;
+  var node = {
+    tag: tag, start: start, contentStart: contentStart, contentEnd: contentEnd, end: contentEnd,
+    value: buf.subarray(contentStart, contentEnd), children: []
+  };
+  if (tag & 0x20) {
+    var p = contentStart;
+    while (p < contentEnd) {
+      var child = derParse(buf, p);
+      node.children.push(child);
+      p = child.end;
+    }
+  }
+  return node;
+}
+function oidToString(valueBytes) {
+  var parts = [Math.floor(valueBytes[0] / 40), valueBytes[0] % 40];
+  var v = 0;
+  for (var i = 1; i < valueBytes.length; i++) {
+    v = (v << 7) | (valueBytes[i] & 0x7f);
+    if (!(valueBytes[i] & 0x80)) { parts.push(v); v = 0; }
+  }
+  return parts.join('.');
+}
+function derInt(node) {
+  var v = 0;
+  for (var i = 0; i < node.value.length; i++) v = v * 256 + node.value[i];
+  return v;
+}
+
+/* ---------------- PEM handling ---------------- */
+function pemDecode(pemText) {
+  var m = /-----BEGIN ([A-Z0-9 ]+)-----([\s\S]*?)-----END \1-----/.exec(pemText);
+  if (!m) throw { code: 'bad-pem' };
+  var type = m[1].trim();
+  var body = m[2];
+  var headers = {};
+  body = body.replace(/^([A-Za-z-]+):\s*(.+)\r?$/gm, function (all, k, v) { headers[k] = v.trim(); return ''; });
+  var b64 = body.replace(/\s+/g, '');
+  var bin;
+  try { bin = atob(b64); } catch (e) { throw { code: 'bad-pem' }; }
+  var der = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) der[i] = bin.charCodeAt(i);
+  return { type: type, headers: headers, der: der };
+}
+
+var HASH_BY_OID = {
+  '1.2.840.113549.2.7': 'SHA-1',
+  '1.2.840.113549.2.8': 'SHA-224',
+  '1.2.840.113549.2.9': 'SHA-256',
+  '1.2.840.113549.2.10': 'SHA-384',
+  '1.2.840.113549.2.11': 'SHA-512'
+};
+var AES_CBC_KEYLEN = {
+  '2.16.840.1.101.3.4.1.2': 16,
+  '2.16.840.1.101.3.4.1.22': 24,
+  '2.16.840.1.101.3.4.1.42': 32
+};
+var AES_GCM_KEYLEN = {
+  '2.16.840.1.101.3.4.1.6': 16,
+  '2.16.840.1.101.3.4.1.26': 24,
+  '2.16.840.1.101.3.4.1.46': 32
+};
+
+async function pbkdf2(passwordBytes, salt, iterations, hash, keyLenBytes) {
+  var base = await crypto.subtle.importKey('raw', passwordBytes, 'PBKDF2', false, ['deriveBits']);
+  var bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: salt, iterations: iterations, hash: hash }, base, keyLenBytes * 8);
+  return new Uint8Array(bits);
+}
+
+async function decryptPBES2(algSeq, encryptedData, passwordBytes) {
+  var pbes2Oid = oidToString(algSeq.children[0].value);
+  if (pbes2Oid !== '1.2.840.113549.1.5.13') throw { code: 'unsupported-alg', oid: pbes2Oid };
+  var params = algSeq.children[1];
+  var kdfSeq = params.children[0];
+  var encSeq = params.children[1];
+  var kdfOid = oidToString(kdfSeq.children[0].value);
+  var encOid = oidToString(encSeq.children[0].value);
+
+  var isCbc = encOid in AES_CBC_KEYLEN;
+  var isGcm = encOid in AES_GCM_KEYLEN;
+  if (!isCbc && !isGcm) throw { code: 'unsupported-cipher', oid: encOid };
+  var keyLen = isCbc ? AES_CBC_KEYLEN[encOid] : AES_GCM_KEYLEN[encOid];
+
+  var keyBytes;
+  if (kdfOid === '1.2.840.113549.1.5.12') {
+    var kp = kdfSeq.children[1];
+    var salt = kp.children[0].value;
+    var iterations = derInt(kp.children[1]);
+    var hash = 'SHA-1';
+    for (var i = 2; i < kp.children.length; i++) {
+      var c = kp.children[i];
+      if (c.tag === 0x30 && c.children.length && HASH_BY_OID[oidToString(c.children[0].value)]) {
+        hash = HASH_BY_OID[oidToString(c.children[0].value)];
+      }
+    }
+    keyBytes = await pbkdf2(passwordBytes, salt, iterations, hash, keyLen);
+  } else if (kdfOid === '1.3.6.1.4.1.11591.4.11') {
+    var kp2 = kdfSeq.children[1];
+    var salt2 = kp2.children[0].value;
+    var N = derInt(kp2.children[1]);
+    var r = derInt(kp2.children[2]);
+    var p = derInt(kp2.children[3]);
+    keyBytes = await scrypt.scrypt(passwordBytes, salt2, N, r, p, keyLen);
+  } else {
+    throw { code: 'unsupported-kdf', oid: kdfOid };
+  }
+
+  var key = await crypto.subtle.importKey('raw', keyBytes, { name: isCbc ? 'AES-CBC' : 'AES-GCM' }, false, ['decrypt']);
+  try {
+    var plain;
+    if (isCbc) {
+      var iv = encSeq.children[1].value;
+      plain = await crypto.subtle.decrypt({ name: 'AES-CBC', iv: iv }, key, encryptedData);
+    } else {
+      var gp = encSeq.children[1];
+      var nonce = gp.children[0].value;
+      var tagLen = 16;
+      if (gp.children.length > 1) tagLen = derInt(gp.children[1]);
+      plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: nonce, tagLength: tagLen * 8 }, key, encryptedData);
+    }
+    return new Uint8Array(plain);
+  } catch (e) {
+    throw { code: 'wrong-password' };
+  }
+}
+
+function seedFromPkcs8(pkcs8Der) {
+  var root;
+  try { root = derParse(pkcs8Der); } catch (e) { throw { code: 'bad-der' }; }
+  if (root.tag !== 0x30 || root.children.length < 3) throw { code: 'bad-der' };
+  var algOid = oidToString(root.children[1].children[0].value);
+  if (algOid !== '1.3.101.112') throw { code: 'not-ed25519', oid: algOid };
+  var privOctet = root.children[2].value;
+  var inner = derParse(privOctet);
+  var seed = inner.value;
+  if (seed.length !== 32) throw { code: 'bad-seed-length', len: seed.length };
+  return new Uint8Array(seed);
+}
+
+async function pemToSeed(pemText, password) {
+  var parsed = pemDecode(pemText);
+  var type = parsed.type, der = parsed.der;
+  if (type.indexOf('OPENSSH') !== -1) throw { code: 'openssh' };
+  var passwordBytes = new TextEncoder().encode(password || '');
+  var pkcs8;
+  if (type === 'ENCRYPTED PRIVATE KEY') {
+    if (!password) throw { code: 'need-password' };
+    var root = derParse(der);
+    pkcs8 = await decryptPBES2(root.children[0], root.children[1].value, passwordBytes);
+  } else if (type === 'PRIVATE KEY') {
+    pkcs8 = der;
+  } else if (parsed.headers['DEK-Info']) {
+    throw { code: 'traditional' };
+  } else {
+    pkcs8 = der;
+  }
+  return seedFromPkcs8(pkcs8);
+}
+
+/* ---------------- Polkadot.js v3 JSON ---------------- */
+var PAIR_HDR = new Uint8Array([48, 83, 2, 1, 1, 48, 5, 6, 3, 43, 101, 112, 4, 34, 4, 32]);
+var PAIR_DIV = new Uint8Array([161, 35, 3, 33, 0]);
+var SCRYPT_PARAMS = { N: 32768, r: 8, p: 1 };
+
+function concatU8a() {
+  var total = 0, i;
+  for (i = 0; i < arguments.length; i++) total += arguments[i].length;
+  var out = new Uint8Array(total);
+  var off = 0;
+  for (i = 0; i < arguments.length; i++) { out.set(arguments[i], off); off += arguments[i].length; }
+  return out;
+}
+function le32(n) {
+  var b = new Uint8Array(4);
+  new DataView(b.buffer).setUint32(0, n, true);
+  return b;
+}
+function b64encode(bytes) {
+  var s = '';
+  var CHUNK = 0x8000;
+  for (var i = 0; i < bytes.length; i += CHUNK) {
+    s += String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK));
+  }
+  return btoa(s);
+}
+
+async function seedToPolkadotJson(seed, jsonPassword, accountName) {
+  var pair = nacl.sign.keyPair.fromSeed(seed);
+  var publicKey = pair.publicKey;
+  var secretKey = pair.secretKey;
+  var plain = concatU8a(PAIR_HDR, secretKey, PAIR_DIV, publicKey);
+
+  var salt = crypto.getRandomValues(new Uint8Array(32));
+  var derived = await scrypt.scrypt(
+    new TextEncoder().encode(jsonPassword), salt,
+    SCRYPT_PARAMS.N, SCRYPT_PARAMS.r, SCRYPT_PARAMS.p, 64);
+  var nonce = crypto.getRandomValues(new Uint8Array(24));
+  var encrypted = nacl.secretbox(plain, nonce, derived.subarray(0, 32));
+  if (!encrypted) throw { code: 'encrypt-failed' };
+  var encodedBytes = concatU8a(
+    salt, le32(SCRYPT_PARAMS.N), le32(SCRYPT_PARAMS.p), le32(SCRYPT_PARAMS.r),
+    nonce, encrypted);
+
+  var address = ss58Encode(42, publicKey);
+  var json = {
+    encoded: b64encode(encodedBytes),
+    encoding: {
+      content: ['pkcs8', 'ed25519'],
+      type: ['scrypt', 'xsalsa20-poly1305'],
+      version: '3'
+    },
+    address: address,
+    meta: {
+      isHardware: false,
+      name: accountName || 'FLOP DID',
+      tags: [],
+      whenCreated: Date.now()
+    }
+  };
+  return {
+    json: json,
+    address: address,
+    addressPolkadot: ss58Encode(0, publicKey),
+    did: didFromPubkey(publicKey),
+    publicKey: publicKey
+  };
+}
+
+async function convertPemToJson(pemText, pemPassword, jsonPassword, accountName) {
+  var seed = await pemToSeed(pemText, pemPassword);
+  var effectiveJsonPassword = jsonPassword ? jsonPassword : pemPassword;
+  if (!effectiveJsonPassword) throw { code: 'need-json-password' };
+  return seedToPolkadotJson(seed, effectiveJsonPassword, accountName);
+}
+</script>
+<script>
+(function () {
+  'use strict';
+
+  var I18N = {
+    en: {
+      title: 'DID to Talisman JSON Converter',
+      langLabel: 'Language',
+      introTitle: 'From a DID file to a Talisman wallet',
+      introText: 'If you were active on Technocore Chat / FLOP with a <b>did:key</b> and an <b>identity.pem</b> file, you don\'t need to create a new wallet. Provide your <b>.pem</b> file and its password here and get a ready-to-import <b>JSON</b> file for <b>Talisman</b> — with the same address and the same identity you had before.',
+      num1: '1', num2: '2', num3: '3',
+      step1Title: 'Upload the .pem file', step1Desc: 'Your identity.pem file and its password',
+      step2Title: 'Create the JSON file', step2Desc: 'Standard Polkadot.js format, ed25519 type',
+      step3Title: 'Import into Talisman', step3Desc: 'From the Import via JSON option',
+      converterLabel: 'File converter',
+      cardTitle: 'Create the JSON file', cardSub: '— everything happens on your own device',
+      dropAria: 'Choose a PEM file',
+      dropBig: 'Drop your identity.pem file here', dropSmall: 'or click to choose a file — .pem extension',
+      removeFile: 'Remove',
+      pasteSummary: 'Don\'t have the file? Paste the PEM text',
+      pemPassLabel: 'Password for the .pem file', pemPassPh: 'The password you set when you created your DID',
+      jsonPassLabel: 'Password for the new JSON file', optional: '(optional)',
+      jsonPassPh: 'A password to unlock the wallet in Talisman',
+      jsonPassHint: 'If you leave it empty, your .pem password will be used for the JSON file. You will need this password when importing into Talisman; don\'t forget it.',
+      accountNameLabel: 'Account name in the wallet', accountNamePh: 'e.g. FLOP DID',
+      convert: 'Create JSON file', converting: 'Creating JSON file…',
+      showPass: 'Show password',
+      secureNote: 'Your .pem file, passwords and private key <b>never leave your device</b>; the conversion runs entirely in this browser and nothing is sent to any server.',
+      resultLabel: 'Conversion result',
+      resultBanner: 'JSON file created — before downloading, check the address against your own:',
+      didLabel: 'Your DID',
+      addrLabel: 'Wallet address (generic format — the one Talisman and FLOP show)',
+      addrDotLabel: 'The same address in Polkadot format (if you see it in this form somewhere, it is the same account)',
+      copy: 'Copy', copied: 'Copied ✓',
+      download: 'Download JSON file',
+      guideLabel: 'Import guide',
+      guideTitle: 'Next step: import into Talisman',
+      guide1: 'Open the <b>Talisman</b> extension and click <b>Add Account</b>.',
+      guide2: 'Choose <b>Import via JSON</b>. (The Private Key and Recovery Phrase options do not work for this account.)',
+      guide3: 'Select the downloaded JSON file and enter the <b>JSON file password</b> — the one you created here.',
+      guide4: 'Make sure the address Talisman shows is the same as the address above, then finish the import.',
+      guideAfterPre: 'After importing, connect with the same account',
+      guideAfterPost: 'to continue your activity on FLOP:',
+      faucetLink: 'FLOP Faucet — get test tokens', chatLink: 'FLOP Chat',
+      footerWarn: 'The JSON file together with its password means full access to the wallet. <b>Keep both to yourself only</b> and never send them to anyone — not even in a chat.',
+      dlNote: 'File name: {name} — use the JSON password above to unlock it.',
+      fileReadError: 'Couldn\'t read the file; please paste the PEM text manually.',
+      unexpected: 'Unexpected error: ',
+      errors: {
+        'bad-pem': 'The PEM text or file could not be read. Make sure the file is complete and starts with -----BEGIN.',
+        'need-password': 'This file is encrypted; enter the .pem file password.',
+        'wrong-password': 'The .pem password is not correct (or the file is corrupted). Check the password and try again.',
+        'not-ed25519': 'This file is not an Ed25519 key and cannot be used for a DID or Talisman.',
+        'openssh': 'This file was created in OpenSSH format. Convert it to PKCS8 first (for example with the openssl pkcs8 command), then try again.',
+        'traditional': 'This file uses the old OpenSSL encryption format. Convert it to PKCS8 with openssl and try again.',
+        'unsupported-alg': 'The encryption algorithm of this file is not supported.',
+        'unsupported-cipher': 'The cipher of this file is not supported.',
+        'unsupported-kdf': 'The key derivation method of this file is not supported.',
+        'bad-der': 'The file structure is corrupted or incomplete.',
+        'bad-seed-length': 'The key inside the file does not have the standard Ed25519 length.',
+        'need-json-password': 'Set a password for the JSON file (or enter the .pem password so the same one is used).',
+        'encrypt-failed': 'Creating the JSON file failed; please try again.',
+        'no-file': 'First choose a .pem file or paste the PEM text.',
+        'libs': 'Your browser does not support the required cryptography (WebCrypto). Open the page in an up-to-date browser.'
+      }
+    },
+    fa: {
+      title: 'DID به JSON تالیسمان',
+      langLabel: 'زبان',
+      introTitle: 'از فایل DID تا ولت تالیسمان',
+      introText: 'اگر با <b>did:key</b> و فایل <b>identity.pem</b> در تکنوکور چت / FLOP فعال بودید، لازم نیست از اول ولت بسازید. فایل <b>.pem</b> و رمزش را همین‌جا بدهید؛ فایل <b>JSON</b> آماده‌ی ایمپورت در <b>Talisman</b> تحویل می‌گیرید — با همان آدرس و همان هویتی که داشتید.',
+      num1: '۱', num2: '۲', num3: '۳',
+      step1Title: 'آپلود فایل .pem', step1Desc: 'فایل identity.pem و رمز آن',
+      step2Title: 'ساخت فایل JSON', step2Desc: 'استاندارد Polkadot.js، نوع ed25519',
+      step3Title: 'ایمپورت در Talisman', step3Desc: 'از بخش Import via JSON',
+      converterLabel: 'مبدل فایل',
+      cardTitle: 'ساخت فایل JSON', cardSub: '— همه‌ی مراحل روی دستگاه خودتان انجام می‌شود',
+      dropAria: 'انتخاب فایل pem',
+      dropBig: 'فایل identity.pem را اینجا رها کنید', dropSmall: 'یا برای انتخاب فایل کلیک کنید — پسوند .pem',
+      removeFile: 'حذف',
+      pasteSummary: 'فایل ندارید؟ متن PEM را بچسبانید',
+      pemPassLabel: 'رمز فایل .pem', pemPassPh: 'رمزی که موقع ساخت DID گذاشتید',
+      jsonPassLabel: 'رمز فایل JSON جدید', optional: '(اختیاری)',
+      jsonPassPh: 'رمزی برای باز کردن ولت در تالیسمان',
+      jsonPassHint: 'اگر خالی بگذارید، همان رمز فایل .pem برای JSON استفاده می‌شود. موقع ایمپورت در تالیسمان همین رمز را باید بزنید؛ فراموشش نکنید.',
+      accountNameLabel: 'اسم حساب در ولت', accountNamePh: 'مثلاً: FLOP DID',
+      convert: 'ساخت فایل JSON', converting: 'در حال ساخت فایل JSON…',
+      showPass: 'نمایش رمز',
+      secureNote: 'فایل .pem، رمزها و کلید خصوصی <b>از دستگاه شما خارج نمی‌شوند</b>؛ تبدیل کاملاً در همین مرورگر انجام می‌شود و چیزی به هیچ سروری ارسال نمی‌شود.',
+      resultLabel: 'نتیجه تبدیل',
+      resultBanner: 'فایل JSON ساخته شد — قبل از دانلود، آدرس را با آدرس خودتان چک کنید:',
+      didLabel: 'DID شما',
+      addrLabel: 'آدرس ولت (فرمت عمومی — همان که تالیسمان و FLOP نشان می‌دهند)',
+      addrDotLabel: 'همان آدرس در فرمت پولکادات (اگر جایی با این شکل دیدید، همان حساب است)',
+      copy: 'کپی', copied: 'کپی شد ✓',
+      download: 'دانلود فایل JSON',
+      guideLabel: 'راهنمای ایمپورت',
+      guideTitle: 'قدم بعدی: ایمپورت در تالیسمان',
+      guide1: 'افزونه‌ی <b>Talisman</b> را باز کنید و روی <b>Add Account</b> (حساب جدید) بزنید.',
+      guide2: 'گزینه‌ی <b>Import via JSON</b> را انتخاب کنید. (گزینه‌های Private Key و Recovery Phrase برای این حساب کار نمی‌کنند.)',
+      guide3: 'فایل JSON دانلودشده را انتخاب کنید و <b>رمز فایل JSON</b> را بزنید — همان رمزی که این‌جا ساختید.',
+      guide4: 'مطمئن شوید آدرسی که تالیسمان نشان می‌دهد همان آدرس بالاست؛ بعد ایمپورت را تمام کنید.',
+      guideAfterPre: 'بعد از ایمپورت، برای ادامه‌ی فعالیت در FLOP با همان حساب',
+      guideAfterPost: 'وصل شوید:',
+      faucetLink: 'فاست FLOP — دریافت توکن تست', chatLink: 'چت FLOP',
+      footerWarn: 'فایل JSON به‌همراه رمزش یعنی دسترسی کامل به ولت. <b>هر دو را فقط پیش خودتان نگه دارید</b> و برای هیچ‌کس — حتی در چت — نفرستید.',
+      dlNote: 'نام فایل: {name} — رمز باز کردنش همان رمز JSON بالاست.',
+      fileReadError: 'خواندن فایل ممکن نشد؛ متن PEM را دستی بچسبانید.',
+      unexpected: 'خطای غیرمنتظره: ',
+      errors: {
+        'bad-pem': 'متن یا فایل PEM خوانا نیست. مطمئن شوید فایل کامل کپی شده و با -----BEGIN شروع می‌شود.',
+        'need-password': 'این فایل رمزگذاری شده است؛ رمز فایل .pem را وارد کنید.',
+        'wrong-password': 'رمز فایل .pem درست نیست (یا فایل خراب است). رمز را دوباره چک کنید.',
+        'not-ed25519': 'این فایل کلید Ed25519 نیست و برای DID و تالیسمان قابل استفاده نیست.',
+        'openssh': 'این فایل با فرمت OpenSSH ساخته شده است. اول آن را به فرمت PKCS8 تبدیل کنید (مثلاً با دستور openssl pkcs8) و بعد دوباره تلاش کنید.',
+        'traditional': 'این فایل با فرمت قدیمی OpenSSL رمزگذاری شده است. آن را با openssl به PKCS8 تبدیل کنید و دوباره تلاش کنید.',
+        'unsupported-alg': 'الگوریتم رمزگذاری این فایل پشتیبانی نمی‌شود.',
+        'unsupported-cipher': 'روش رمزگذاری این فایل (cipher) پشتیبانی نمی‌شود.',
+        'unsupported-kdf': 'روش مشتق‌سازی کلید این فایل پشتیبانی نمی‌شود.',
+        'bad-der': 'ساختار فایل خراب یا ناقص است.',
+        'bad-seed-length': 'کلید داخل فایل طول استاندارد Ed25519 را ندارد.',
+        'need-json-password': 'برای فایل JSON یک رمز تعیین کنید (یا رمز .pem را وارد کنید تا همان استفاده شود).',
+        'encrypt-failed': 'ساخت فایل JSON ناموفق بود؛ دوباره تلاش کنید.',
+        'no-file': 'اول فایل .pem را انتخاب کنید یا متن PEM را بچسبانید.',
+        'libs': 'مرورگر شما از رمزنگاری لازم (WebCrypto) پشتیبانی نمی‌کند. صفحه را در یک مرورگر به‌روز باز کنید.'
+      }
+    },
+    ja: {
+      title: 'DIDからTalisman JSONへの変換',
+      langLabel: '言語',
+      introTitle: 'DIDファイルからTalismanウォレットへ',
+      introText: 'Technocore Chat / FLOPで <b>did:key</b> と <b>identity.pem</b> ファイルを使って活動していた場合、新しいウォレットを作成する必要はありません。<b>.pem</b>ファイルとそのパスワードをここに入力すると、<b>Talisman</b>にインポートできる<b>JSON</b>ファイルが取得できます — 以前と同じアドレスとIDで利用できます。',
+      num1: '1', num2: '2', num3: '3',
+      step1Title: '.pemファイルをアップロード', step1Desc: 'identity.pemファイルとそのパスワード',
+      step2Title: 'JSONファイルを作成', step2Desc: '標準Polkadot.js形式、ed25519タイプ',
+      step3Title: 'Talismanにインポート', step3Desc: 'Import via JSONから',
+      converterLabel: 'ファイル変換',
+      cardTitle: 'JSONファイルを作成', cardSub: '— すべての処理はお使いのデバイス上で行われます',
+      dropAria: 'PEMファイルを選択',
+      dropBig: 'identity.pemファイルをここにドロップ', dropSmall: 'またはクリックしてファイルを選択 — .pem拡張子',
+      removeFile: '削除',
+      pasteSummary: 'ファイルがありませんか？PEMテキストを貼り付け',
+      pemPassLabel: '.pemファイルのパスワード', pemPassPh: 'DID作成時に設定したパスワード',
+      jsonPassLabel: '新しいJSONファイルのパスワード', optional: '（任意）',
+      jsonPassPh: 'Talismanでウォレットを開くためのパスワード',
+      jsonPassHint: '空欄のままにすると、.pemのパスワードがJSONにも使用されます。Talismanへのインポート時にこのパスワードが必要です — 忘れないでください。',
+      accountNameLabel: 'ウォレットのアカウント名', accountNamePh: '例：FLOP DID',
+      convert: 'JSONファイルを作成', converting: 'JSONファイルを作成中…',
+      showPass: 'パスワードを表示',
+      secureNote: '.pemファイル、パスワード、秘密鍵が<b>デバイスから外部に送信されることはありません</b>。変換はすべてこのブラウザ内で行われ、サーバーには何も送信されません。',
+      resultLabel: '変換結果',
+      resultBanner: 'JSONファイルが作成されました — ダウンロードする前に、アドレスがご自身のものと一致するか確認してください：',
+      didLabel: 'あなたのDID',
+      addrLabel: 'ウォレットアドレス（汎用形式 — TalismanとFLOPに表示されるもの）',
+      addrDotLabel: 'Polkadot形式の同じアドレス（この形式で表示されても同じアカウントです）',
+      copy: 'コピー', copied: 'コピーしました ✓',
+      download: 'JSONファイルをダウンロード',
+      guideLabel: 'インポートガイド',
+      guideTitle: '次のステップ：Talismanにインポート',
+      guide1: '<b>Talisman</b>拡張機能を開き、<b>Add Account</b>をクリックします。',
+      guide2: '<b>Import via JSON</b>を選択します。（Private KeyとRecovery Phraseのオプションはこのアカウントでは使用できません。）',
+      guide3: 'ダウンロードしたJSONファイルを選択し、ここで作成した<b>JSONファイルのパスワード</b>を入力します。',
+      guide4: 'Talismanに表示されるアドレスが上記のアドレスと一致することを確認してから、インポートを完了してください。',
+      guideAfterPre: 'インポート後、同じアカウント',
+      guideAfterPost: 'で接続して、FLOPでの活動を続けてください：',
+      faucetLink: 'FLOP Faucet — テストトークンを取得', chatLink: 'FLOPチャット',
+      footerWarn: 'JSONファイルとそのパスワードがあれば、ウォレットへの完全なアクセスが可能になります。<b>どちらもご自身だけで保管し</b>、チャット内であっても誰にも送信しないでください。',
+      dlNote: 'ファイル名：{name} — ロック解除には上記のJSONパスワードを使用してください。',
+      fileReadError: 'ファイルを読み込めませんでした。PEMテキストを手動で貼り付けてください。',
+      unexpected: '予期しないエラー：',
+      errors: {
+        'bad-pem': 'PEMテキストまたはファイルを読み込めませんでした。ファイルが完全で、-----BEGINで始まっていることを確認してください。',
+        'need-password': 'このファイルは暗号化されています。.pemファイルのパスワードを入力してください。',
+        'wrong-password': '.pemのパスワードが正しくありません（またはファイルが破損しています）。パスワードを確認して再試行してください。',
+        'not-ed25519': 'このファイルはEd25519キーではないため、DIDやTalismanでは使用できません。',
+        'openssh': 'このファイルはOpenSSH形式で作成されています。まずPKCS8形式に変換してから（例：openssl pkcs8コマンド）、再試行してください。',
+        'traditional': 'このファイルは古いOpenSSL暗号化形式を使用しています。opensslでPKCS8に変換してから再試行してください。',
+        'unsupported-alg': 'このファイルの暗号化アルゴリズムはサポートされていません。',
+        'unsupported-cipher': 'このファイルの暗号方式（cipher）はサポートされていません。',
+        'unsupported-kdf': 'このファイルの鍵導出方式はサポートされていません。',
+        'bad-der': 'ファイルの構造が破損しているか不完全です。',
+        'bad-seed-length': 'ファイル内のキーが標準のEd25519の長さではありません。',
+        'need-json-password': 'JSONファイルのパスワードを設定してください（または.pemのパスワードを入力すると同じものが使用されます）。',
+        'encrypt-failed': 'JSONファイルの作成に失敗しました。再試行してください。',
+        'no-file': 'まず.pemファイルを選択するか、PEMテキストを貼り付けてください。',
+        'libs': 'お使いのブラウザは必要な暗号化（WebCrypto）に対応していません。最新のブラウザでページを開いてください。'
+      }
+    },
+    zh: {
+      title: 'DID 转 Talisman JSON 转换器',
+      langLabel: '语言',
+      introTitle: '从 DID 文件到 Talisman 钱包',
+      introText: '如果您曾在 Technocore Chat / FLOP 中使用 <b>did:key</b> 和 <b>identity.pem</b> 文件，无需重新创建钱包。在此处提供您的 <b>.pem</b> 文件及其密码，即可获得可导入 <b>Talisman</b> 的 <b>JSON</b> 文件 — 使用您之前的相同地址和身份。',
+      num1: '1', num2: '2', num3: '3',
+      step1Title: '上传 .pem 文件', step1Desc: '您的 identity.pem 文件及其密码',
+      step2Title: '创建 JSON 文件', step2Desc: '标准 Polkadot.js 格式，ed25519 类型',
+      step3Title: '导入 Talisman', step3Desc: '通过 Import via JSON 选项',
+      converterLabel: '文件转换器',
+      cardTitle: '创建 JSON 文件', cardSub: '— 所有操作都在您自己的设备上完成',
+      dropAria: '选择 PEM 文件',
+      dropBig: '将 identity.pem 文件拖放到此处', dropSmall: '或点击选择文件 — .pem 扩展名',
+      removeFile: '移除',
+      pasteSummary: '没有文件？粘贴 PEM 文本',
+      pemPassLabel: '.pem 文件密码', pemPassPh: '您创建 DID 时设置的密码',
+      jsonPassLabel: '新 JSON 文件的密码', optional: '（可选）',
+      jsonPassPh: '用于在 Talisman 中解锁钱包的密码',
+      jsonPassHint: '如果留空，将使用您的 .pem 密码作为 JSON 密码。导入 Talisman 时需要此密码 — 请勿忘记。',
+      accountNameLabel: '钱包中的账户名称', accountNamePh: '例如：FLOP DID',
+      convert: '创建 JSON 文件', converting: '正在创建 JSON 文件…',
+      showPass: '显示密码',
+      secureNote: '您的 .pem 文件、密码和私钥<b>永远不会离开您的设备</b>；转换完全在此浏览器中进行，不会向任何服务器发送任何内容。',
+      resultLabel: '转换结果',
+      resultBanner: 'JSON 文件已创建 — 下载前，请核对地址是否与您的一致：',
+      didLabel: '您的 DID',
+      addrLabel: '钱包地址（通用格式 — Talisman 和 FLOP 显示的地址）',
+      addrDotLabel: 'Polkadot 格式的同一地址（如果在其他地方看到这种形式，也是同一个账户）',
+      copy: '复制', copied: '已复制 ✓',
+      download: '下载 JSON 文件',
+      guideLabel: '导入指南',
+      guideTitle: '下一步：导入 Talisman',
+      guide1: '打开 <b>Talisman</b> 扩展，点击 <b>Add Account</b>。',
+      guide2: '选择 <b>Import via JSON</b>。（Private Key 和 Recovery Phrase 选项不适用于此账户。）',
+      guide3: '选择下载的 JSON 文件，并输入您在此处创建的 <b>JSON 文件密码</b>。',
+      guide4: '确保 Talisman 显示的地址与上方地址相同，然后完成导入。',
+      guideAfterPre: '导入后，使用同一账户',
+      guideAfterPost: '连接，继续您在 FLOP 上的活动：',
+      faucetLink: 'FLOP Faucet — 获取测试代币', chatLink: 'FLOP 聊天',
+      footerWarn: 'JSON 文件加上其密码即意味着对钱包的完全访问权限。<b>请仅自行保管两者</b>，切勿发送给任何人 — 即使是在聊天中。',
+      dlNote: '文件名：{name} — 使用上面的 JSON 密码解锁。',
+      fileReadError: '无法读取文件；请手动粘贴 PEM 文本。',
+      unexpected: '意外错误：',
+      errors: {
+        'bad-pem': '无法读取 PEM 文本或文件。请确保文件完整且以 -----BEGIN 开头。',
+        'need-password': '此文件已加密；请输入 .pem 文件密码。',
+        'wrong-password': '.pem 密码不正确（或文件已损坏）。请检查密码后重试。',
+        'not-ed25519': '此文件不是 Ed25519 密钥，无法用于 DID 或 Talisman。',
+        'openssh': '此文件以 OpenSSH 格式创建。请先将其转换为 PKCS8（例如使用 openssl pkcs8 命令），然后重试。',
+        'traditional': '此文件使用旧的 OpenSSL 加密格式。请使用 openssl 将其转换为 PKCS8 后重试。',
+        'unsupported-alg': '不支持此文件的加密算法。',
+        'unsupported-cipher': '不支持此文件的加密方式（cipher）。',
+        'unsupported-kdf': '不支持此文件的密钥派生方法。',
+        'bad-der': '文件结构已损坏或不完整。',
+        'bad-seed-length': '文件内的密钥不符合标准 Ed25519 长度。',
+        'need-json-password': '请为 JSON 文件设置密码（或输入 .pem 密码以使用相同密码）。',
+        'encrypt-failed': '创建 JSON 文件失败；请重试。',
+        'no-file': '请先选择 .pem 文件或粘贴 PEM 文本。',
+        'libs': '您的浏览器不支持所需的加密功能（WebCrypto）。请使用最新浏览器打开此页面。'
+      }
+    }
+  };
+
+  var currentLang = 'en';
+  function t() { return I18N[currentLang]; }
+
+  var drop = document.getElementById('drop');
+  var fileInput = document.getElementById('fileInput');
+  var fileInfo = document.getElementById('fileInfo');
+  var fileNameEl = document.getElementById('fileName');
+  var fileSizeEl = document.getElementById('fileSize');
+  var removeFileBtn = document.getElementById('removeFile');
+  var pemTextEl = document.getElementById('pemText');
+  var pemPasswordEl = document.getElementById('pemPassword');
+  var jsonPasswordEl = document.getElementById('jsonPassword');
+  var accountNameEl = document.getElementById('accountName');
+  var convertBtn = document.getElementById('convertBtn');
+  var convertLabel = document.getElementById('convertLabel');
+  var errorBox = document.getElementById('errorBox');
+  var resultCard = document.getElementById('result');
+  var downloadBtn = document.getElementById('downloadBtn');
+  var dlNote = document.getElementById('dlNote');
+
+  var selectedPemText = null;
+  var lastResult = null;
+  var lastJsonText = null;
+  var lastFileName = null;
+  var lastErrorCode = null;
+  var lastErrorRaw = null;
+  var isBusy = false;
+
+  function setLang(lang) {
+    if (!I18N[lang]) lang = 'en';
+    currentLang = lang;
+    var dict = I18N[lang];
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
+    document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
+    document.title = dict.title;
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      var key = el.getAttribute('data-i18n');
+      if (dict[key] != null) el.textContent = dict[key];
+    });
+    document.querySelectorAll('[data-i18n-html]').forEach(function (el) {
+      var key = el.getAttribute('data-i18n-html');
+      if (dict[key] != null) el.innerHTML = dict[key];
+    });
+    document.querySelectorAll('[data-i18n-ph]').forEach(function (el) {
+      var key = el.getAttribute('data-i18n-ph');
+      if (dict[key] != null) el.setAttribute('placeholder', dict[key]);
+    });
+    document.querySelectorAll('[data-i18n-aria]').forEach(function (el) {
+      var key = el.getAttribute('data-i18n-aria');
+      if (dict[key] != null) el.setAttribute('aria-label', dict[key]);
+    });
+    // convertLabel also carries data-i18n; restore busy/idle wording
+    convertLabel.textContent = isBusy ? dict.converting : dict.convert;
+    document.querySelectorAll('[data-lang-btn]').forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-lang-btn') === lang);
+    });
+    // re-render dynamic texts in the new language
+    if (lastFileName && lastResult) {
+      dlNote.textContent = dict.dlNote.replace('{name}', lastFileName);
+    }
+    if (errorBox.classList.contains('show')) {
+      if (lastErrorCode && dict.errors[lastErrorCode]) showError(dict.errors[lastErrorCode], lastErrorCode);
+      else if (lastErrorRaw != null) showError(lastErrorRaw, null, true);
+    }
+  }
+
+  document.querySelectorAll('[data-lang-btn]').forEach(function (btn) {
+    btn.addEventListener('click', function () { setLang(btn.getAttribute('data-lang-btn')); });
+  });
+
+  function showError(msg, code, isRaw) {
+    lastErrorCode = code || null;
+    lastErrorRaw = isRaw ? msg : null;
+    errorBox.textContent = msg;
+    errorBox.classList.add('show');
+  }
+  function showErrorCode(code) {
+    var dict = t();
+    showError(dict.errors[code] || (dict.unexpected + code), code);
+  }
+  function hideError() {
+    errorBox.classList.remove('show');
+    errorBox.textContent = '';
+    lastErrorCode = null;
+    lastErrorRaw = null;
+  }
+
+  function setFile(file) {
+    if (!file) return;
+    file.text().then(function (text) {
+      selectedPemText = text;
+      fileNameEl.textContent = file.name;
+      fileSizeEl.textContent = file.size < 1024 ? file.size + ' B' : (file.size / 1024).toFixed(1) + ' KB';
+      fileInfo.classList.add('show');
+      hideError();
+    }).catch(function () {
+      showError(t().fileReadError, null, true);
+    });
+  }
+
+  drop.addEventListener('click', function () { fileInput.click(); });
+  drop.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
+  });
+  fileInput.addEventListener('change', function () {
+    if (fileInput.files && fileInput.files[0]) setFile(fileInput.files[0]);
+  });
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('drag'); });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('drag'); });
+  });
+  drop.addEventListener('drop', function (e) {
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) setFile(f);
+  });
+  removeFileBtn.addEventListener('click', function () {
+    selectedPemText = null;
+    fileInput.value = '';
+    fileInfo.classList.remove('show');
+  });
+
+  document.querySelectorAll('[data-eye]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var input = document.getElementById(btn.getAttribute('data-eye'));
+      if (input) input.type = input.type === 'password' ? 'text' : 'password';
+    });
+  });
+
+  document.querySelectorAll('[data-copy]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var el = document.getElementById(btn.getAttribute('data-copy'));
+      if (!el) return;
+      var text = el.textContent;
+      function done() {
+        btn.textContent = t().copied;
+        setTimeout(function () { btn.textContent = t().copy; }, 1600);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(function () { fallbackCopy(text); done(); });
+      } else { fallbackCopy(text); done(); }
+    });
+  });
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  convertBtn.addEventListener('click', async function () {
+    hideError();
+    if (typeof nacl === 'undefined' || typeof scrypt === 'undefined' || !crypto.subtle) {
+      showErrorCode('libs');
+      return;
+    }
+    var pemText = (selectedPemText && selectedPemText.trim()) ? selectedPemText : pemTextEl.value.trim();
+    if (!pemText) { showErrorCode('no-file'); return; }
+
+    isBusy = true;
+    convertBtn.disabled = true;
+    convertBtn.classList.add('busy');
+    convertLabel.textContent = t().converting;
+    resultCard.classList.remove('show');
+    try {
+      var name = accountNameEl.value.trim();
+      var res = await convertPemToJson(pemText, pemPasswordEl.value, jsonPasswordEl.value, name || undefined);
+      lastResult = res;
+      lastJsonText = JSON.stringify(res.json, null, 2);
+      lastFileName = res.address + '.json';
+      document.getElementById('resDid').textContent = res.did;
+      document.getElementById('resAddr').textContent = res.address;
+      document.getElementById('resAddrDot').textContent = res.addressPolkadot;
+      document.getElementById('guideAddr').textContent = res.address;
+      dlNote.textContent = t().dlNote.replace('{name}', lastFileName);
+      resultCard.classList.add('show');
+      resultCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (err) {
+      var code = err && err.code;
+      if (code && t().errors[code]) showErrorCode(code);
+      else showError(t().unexpected + (err && err.message ? err.message : err), null, true);
+    } finally {
+      isBusy = false;
+      convertBtn.disabled = false;
+      convertBtn.classList.remove('busy');
+      convertLabel.textContent = t().convert;
+    }
+  });
+
+  downloadBtn.addEventListener('click', function () {
+    if (!lastJsonText) return;
+    var blob = new Blob([lastJsonText], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = lastFileName || 'wallet.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  });
+
+  setLang('en');
+})();
+</script>
+</body>
+</html>
